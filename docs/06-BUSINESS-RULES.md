@@ -1,0 +1,15 @@
+# Reglas de negocio y precisiones
+
+Conservar RN-01 a RN-16 del plan: compra con fecha/tienda/importe; cantidades y precios no negativos; producto en varias tiendas; sucursales independientes; OCR confirmado; aviso de duplicados; históricos no equivalen a precio actual; unidades comparables; condiciones de promociones visibles; listas no son gasto; recomendaciones con evidencia; tiendas sin coordenadas; avisos desactivables; gastos de compras confirmadas; ausencia de datos explícita; eliminación actualiza estadísticas.
+
+Decisiones operativas propuestas:
+
+- Cantidad de partida y contenido para normalizar deben ser mayores que cero. Precio cero permitido con identificación de artículo gratuito. Reembolsos y cantidades negativas quedan fuera del MVP.
+- Total de partidas menos descuentos más ajustes explícitos debe coincidir al centavo con total confirmado. No corregir silenciosamente una diferencia OCR. Compra manual sin desglose admitida, clasificada como Sin clasificar y sin generar precios de producto.
+- Cálculos con decimal exacto; redondear HALF_UP a centavo al cerrar la partida. Conservar contenido original, unidad y cantidad. No convertir masa en volumen sin evidencia específica.
+- Comparar presentaciones del mismo producto confirmado, con dimensión compatible. Marca/tipo distintos se muestran separados. Precio normalizado = precio neto por presentación / contenido base. Promociones condicionadas fuera de ranking normal salvo condiciones verificadas.
+- Mostrar último precio válido observado de cada sucursal; el historial completo queda consultable. Siempre mostrar fecha y origen, incluso si es de hoy.
+- Antigüedad inicial: <24 h reciente; de 24 a <96 h referencia reciente; de 96 a <=168 h por verificar; >168 h antiguo. Son etiquetas, nunca garantías de disponibilidad. Futuros timestamps no se admiten como observación válida. Umbrales pendientes de validación por categoría.
+- Presupuesto semanal lunes-domingo; quincenal días 1-15 y 16-fin de mes; mensual mes calendario, intervalos [inicio, fin). Fechas locales con zona America/Cancun como valor inicial editable. Disponible = límite - gastos confirmados; puede ser negativo.
+- Posible duplicado: mismo hash o coincidencia de tienda, fecha y total; es advertencia, no rechazo definitivo. El usuario puede confirmar compra distinta.
+- Marcar una lista como comprada no crea gasto automáticamente. Estimado usa cantidades y precios comparables conocidos; mostrar cobertura N/M y subtotal conocido cuando falten precios, nunca tratar faltantes como cero.

@@ -1,0 +1,14 @@
+# Archivos locales y corpus privado
+tmp/
+data/private/
+local.properties
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+.gradle/
+.kotlin/
+build/
+**/build/
+.idea/

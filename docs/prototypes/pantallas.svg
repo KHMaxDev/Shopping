@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1232" height="1620" viewBox="0 0 1232 1620">
+<rect width="1232" height="1620" fill="#E8EEE8"/>
+<text x="40" y="48" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#205642">MIS COMPRAS / FASE 0</text>
+<text x="40" y="90" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="#182D25">Una compra clara. Un gasto bajo control.</text>
+<text x="40" y="124" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Wireframes de Android · Todos los datos son simulados · No es una aplicación funcional</text>
+<rect x="40" y="168" width="376" height="664" rx="24" fill="#F5F7F3" stroke="#A6B6AC"/>
+<text x="64" y="200" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#205642">MIS COMPRAS</text>
+<text x="64" y="244" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#182D25">Empieza con una compra</text>
+<text x="64" y="274" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Sin cuenta. Tus datos en este dispositivo.</text>
+<rect x="56" y="760" width="344" height="52" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="64" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Inicio</text>
+<text x="132" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Precios</text>
+<text x="200" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Listas</text>
+<text x="268" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Gastos</text>
+<text x="336" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Perfil</text>
+<text x="44" y="858" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">01 / Empieza con una compra</text>
+<rect x="64" y="300" width="328" height="110" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="80" y="328" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Gastos de hoy</text>
+<text x="80" y="364" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#182D25">$0.00</text>
+<text x="80" y="391" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Todavía no registras compras.</text>
+<rect x="64" y="430" width="328" height="52" rx="16" fill="#205642" stroke="none"/>
+<text x="80" y="463" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#FFFFFF">Registrar compra</text>
+<rect x="64" y="494" width="328" height="52" rx="16" fill="#E0EADD" stroke="none"/>
+<text x="80" y="527" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205642">Escanear ticket</text>
+<rect x="64" y="558" width="328" height="52" rx="16" fill="#E0EADD" stroke="none"/>
+<text x="80" y="591" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205642">Importar fotografía</text>
+<text x="64" y="648" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#182D25">Tu historial empieza contigo.</text>
+<text x="64" y="678" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#182D25">Configura tu presupuesto en Perfil.</text>
+<rect x="440" y="168" width="376" height="664" rx="24" fill="#F5F7F3" stroke="#A6B6AC"/>
+<text x="464" y="200" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#205642">MIS COMPRAS</text>
+<text x="464" y="244" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#182D25">Registrar compra</text>
+<text x="464" y="274" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Captura manual · Campos obligatorios</text>
+<rect x="456" y="760" width="344" height="52" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="464" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Inicio</text>
+<text x="532" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Precios</text>
+<text x="600" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Listas</text>
+<text x="668" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Gastos</text>
+<text x="736" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Perfil</text>
+<text x="444" y="858" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">02 / Registrar compra</text>
+<text x="464" y="310" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Establecimiento</text>
+<rect x="464" y="320" width="328" height="48" rx="8" fill="#FFFFFF" stroke="#71877A"/>
+<text x="480" y="350" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Tienda de ejemplo · Centro</text>
+<text x="464" y="392" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Fecha de compra</text>
+<rect x="464" y="402" width="328" height="48" rx="8" fill="#FFFFFF" stroke="#71877A"/>
+<text x="480" y="432" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">27/11/2026</text>
+<text x="464" y="474" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Importe total (MXN)</text>
+<rect x="464" y="484" width="328" height="48" rx="8" fill="#FFFFFF" stroke="#71877A"/>
+<text x="480" y="514" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">135.50</text>
+<rect x="464" y="554" width="328" height="52" rx="16" fill="#E0EADD" stroke="none"/>
+<text x="480" y="587" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205642">Agregar productos</text>
+<text x="464" y="638" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#182D25">Sin desglose: gasto sin clasificar.</text>
+<rect x="464" y="676" width="328" height="52" rx="16" fill="#205642" stroke="none"/>
+<text x="480" y="709" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#FFFFFF">Revisar compra</text>
+<rect x="840" y="168" width="376" height="664" rx="24" fill="#F5F7F3" stroke="#A6B6AC"/>
+<text x="864" y="200" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#205642">MIS COMPRAS</text>
+<text x="864" y="244" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#182D25">Revisar ticket</text>
+<text x="864" y="274" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Borrador · Aún no se registra como gasto</text>
+<rect x="856" y="760" width="344" height="52" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="864" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Inicio</text>
+<text x="932" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Precios</text>
+<text x="1000" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Listas</text>
+<text x="1068" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Gastos</text>
+<text x="1136" y="792" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Perfil</text>
+<text x="844" y="858" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">03 / Revisar ticket</text>
+<text x="864" y="310" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Establecimiento · Corregir</text>
+<rect x="864" y="320" width="328" height="48" rx="8" fill="#FFFFFF" stroke="#71877A"/>
+<text x="880" y="350" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Supermercado de ejemplo</text>
+<text x="864" y="390" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Fecha · Corregir</text>
+<rect x="864" y="400" width="328" height="48" rx="8" fill="#FFFFFF" stroke="#71877A"/>
+<text x="880" y="430" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">27/11/2026</text>
+<rect x="864" y="470" width="328" height="112" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="880" y="500" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Leche 1 L · 1 pieza</text>
+<text x="880" y="528" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">$28.00 · Editar producto</text>
+<text x="880" y="558" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#182D25">Otras 3 partidas: $107.50</text>
+<text x="864" y="622" font-family="Arial, sans-serif" font-size="23" font-weight="bold" fill="#182D25">Total revisado: $135.50</text>
+<rect x="864" y="646" width="328" height="52" rx="16" fill="#205642" stroke="none"/>
+<text x="880" y="679" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#FFFFFF">Confirmar y guardar</text>
+<text x="864" y="725" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#205642">Cancelar y volver sin guardar</text>
+<rect x="40" y="872" width="376" height="664" rx="24" fill="#F5F7F3" stroke="#A6B6AC"/>
+<text x="64" y="904" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#205642">MIS COMPRAS</text>
+<text x="64" y="948" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#182D25">Comparar precios</text>
+<text x="64" y="978" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Arroz blanco · Presentaciones equivalentes</text>
+<rect x="56" y="1464" width="344" height="52" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="64" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Inicio</text>
+<text x="132" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Precios</text>
+<text x="200" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Listas</text>
+<text x="268" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Gastos</text>
+<text x="336" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Perfil</text>
+<text x="44" y="1562" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">04 / Comparar precios</text>
+<rect x="64" y="1004" width="328" height="110" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="80" y="1032" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Tienda A · 1 kg</text>
+<text x="80" y="1068" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#182D25">$28.00 / kg</text>
+<text x="80" y="1095" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Presentación: $28.00</text>
+<text x="64" y="1138" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#182D25">Ticket · 27 nov 2026 · Reciente</text>
+<rect x="64" y="1166" width="328" height="110" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="80" y="1194" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Tienda B · 500 g</text>
+<text x="80" y="1230" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#182D25">$32.00 / kg</text>
+<text x="80" y="1257" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Presentación: $16.00</text>
+<text x="64" y="1300" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#182D25">Ticket · 25 nov 2026 · Referencia</text>
+<rect x="64" y="1330" width="328" height="100" rx="16" fill="#FFF0CC" stroke="none"/>
+<text x="80" y="1362" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#704B00">Son precios observados.</text>
+<text x="80" y="1390" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#704B00">El precio y la disponibilidad</text>
+<text x="80" y="1414" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#704B00">pueden cambiar.</text>
+<rect x="440" y="872" width="376" height="664" rx="24" fill="#F5F7F3" stroke="#A6B6AC"/>
+<text x="464" y="904" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#205642">MIS COMPRAS</text>
+<text x="464" y="948" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#182D25">Lista de la semana</text>
+<text x="464" y="978" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">3 productos · Ninguno comprado</text>
+<rect x="456" y="1464" width="344" height="52" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="464" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Inicio</text>
+<text x="532" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Precios</text>
+<text x="600" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Listas</text>
+<text x="668" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Gastos</text>
+<text x="736" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Perfil</text>
+<text x="444" y="1562" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">05 / Lista de la semana</text>
+<rect x="464" y="1012" width="328" height="72" rx="16" fill="#FFFFFF" stroke="none"/>
+<rect x="480" y="1036" width="24" height="24" rx="4" fill="#FFFFFF" stroke="#4C6258"/>
+<text x="520" y="1041" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Arroz · 1 kg</text>
+<text x="520" y="1067" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">$28.00</text>
+<rect x="464" y="1100" width="328" height="72" rx="16" fill="#FFFFFF" stroke="none"/>
+<rect x="480" y="1124" width="24" height="24" rx="4" fill="#FFFFFF" stroke="#4C6258"/>
+<text x="520" y="1129" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Leche · 1 L</text>
+<text x="520" y="1155" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">$28.00</text>
+<rect x="464" y="1188" width="328" height="72" rx="16" fill="#FFFFFF" stroke="none"/>
+<rect x="480" y="1212" width="24" height="24" rx="4" fill="#FFFFFF" stroke="#4C6258"/>
+<text x="520" y="1217" font-family="Arial, sans-serif" font-size="17" font-weight="normal" fill="#182D25">Manzanas · 1 kg</text>
+<text x="520" y="1243" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Sin precio</text>
+<text x="464" y="1308" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#182D25">Subtotal conocido: $56.00</text>
+<text x="464" y="1338" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#182D25">2 de 3 productos tienen precio.</text>
+<rect x="464" y="1368" width="328" height="52" rx="16" fill="#E0EADD" stroke="none"/>
+<text x="480" y="1401" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205642">Agregar producto</text>
+<rect x="840" y="872" width="376" height="664" rx="24" fill="#F5F7F3" stroke="#A6B6AC"/>
+<text x="864" y="904" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#205642">MIS COMPRAS</text>
+<text x="864" y="948" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#182D25">Gastos y presupuesto</text>
+<text x="864" y="978" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Semana del 23 al 29 de noviembre</text>
+<rect x="856" y="1464" width="344" height="52" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="864" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Inicio</text>
+<text x="932" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Precios</text>
+<text x="1000" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Listas</text>
+<text x="1068" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Gastos</text>
+<text x="1136" y="1496" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#205642">Perfil</text>
+<text x="844" y="1562" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">06 / Gastos y presupuesto</text>
+<rect x="864" y="1004" width="328" height="110" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="880" y="1032" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Gasto confirmado</text>
+<text x="880" y="1068" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#182D25">$345.50</text>
+<text x="880" y="1095" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Presupuesto semanal: $1,500.00</text>
+<rect x="864" y="1136" width="328" height="110" rx="16" fill="#FFFFFF" stroke="none"/>
+<text x="880" y="1164" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#4C6258">Disponible</text>
+<text x="880" y="1200" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#182D25">$1,154.50</text>
+<text x="880" y="1227" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#4C6258">Las listas no cuentan como gasto.</text>
+<rect x="864" y="1270" width="328" height="52" rx="16" fill="#E0EADD" stroke="none"/>
+<text x="880" y="1303" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205642">Ver historial de compras</text>
+<rect x="864" y="1336" width="328" height="52" rx="16" fill="#E0EADD" stroke="none"/>
+<text x="880" y="1369" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205642">Editar presupuesto</text>
+<text x="864" y="1430" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#205642">Por tienda · Por categoría</text>
+<text x="40" y="1592" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#4C6258">Propuesta para revisión · El prototipo no valida OCR, persistencia ni accesibilidad en dispositivo.</text>
+</svg>
