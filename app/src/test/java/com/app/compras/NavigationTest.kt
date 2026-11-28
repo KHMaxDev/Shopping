@@ -34,16 +34,18 @@ class NavigationTest {
         compose.setContent {
             captureView = LocalView.current
             var settings by remember { mutableStateOf(UserSettings()) }
-            ComprasTheme(settings) {
+            val db = remember { androidx.room.Room.inMemoryDatabaseBuilder(androidx.test.core.app.ApplicationProvider.getApplicationContext(),com.app.compras.data.local.ComprasDatabase::class.java).build() }
+            DisposableEffect(db) { onDispose { db.close() } }
+            CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides db.shoppingDao()) { ComprasTheme(settings) {
                 ComprasApp(AppState.Ready(settings, UserProfile()), SaveStatus.IDLE, {},
-                    { settings = settings.copy(tutorialCompleted = true) }, {}, { _, _ -> }, {})
+                    { settings = settings.copy(tutorialCompleted = true) }, {}, { _, _ -> }, {}) }
             }
         }
         compose.onNodeWithText("Omitir tutorial").performScrollTo().performClick()
         compose.onNodeWithText("Un lugar para tus compras").assertIsDisplayed()
         capture("inicio")
         compose.onNodeWithText("Precios", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Cada precio tendrá una historia").assertIsDisplayed()
+        compose.onNodeWithText("Precios de mis compras").assertIsDisplayed()
         compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Repetir tutorial").performScrollTo().performClick()
         compose.onNodeWithText("Paso 1 de 3").assertIsDisplayed()
@@ -100,6 +102,52 @@ class NavigationTest {
         capture("perfil-texto-grande")
     }
 
+    @Test fun recordPurchaseFromHomeAndOpenItsDetail() {
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+            com.app.compras.data.local.ComprasDatabase::class.java
+        ).build()
+        try {
+            compose.setContent {
+                CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides db.shoppingDao()) {
+                    ComprasTheme { ComprasApp(AppState.Ready(UserSettings(true), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {}) }
+                }
+            }
+            compose.onNodeWithText("Registrar compra").performClick()
+            compose.onNodeWithText("Comercio o sucursal").performTextInput("Mercado")
+            compose.onNodeWithText("Producto").performScrollTo().performTextInput("Arroz")
+            compose.onNodeWithText("Precio unitario (MXN)").performScrollTo().performTextInput("12.50")
+            compose.onNodeWithText("Añadir producto").performScrollTo().performClick()
+            compose.onNodeWithText("Guardar compra").performScrollTo().performClick()
+            val saved = compose.onNodeWithText(" · Mercado · ", substring = true)
+            try {
+                compose.waitUntil(10000) {
+                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                    compose.onAllNodesWithText(" · Mercado · ", substring = true).fetchSemanticsNodes().isNotEmpty()
+                }
+            } catch (e: Throwable) { throw AssertionError(compose.onRoot().printToString(), e) }
+            compose.onNodeWithText("Añadir ingreso").performScrollTo().performClick()
+            compose.onNodeWithText("Importe (MXN)").performScrollTo().performTextInput("50")
+            compose.onNodeWithText("Guardar").performScrollTo().performClick()
+            compose.waitUntil(10000) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                compose.onAllNodesWithText("Recibiste " + '$' + "50.00", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Periodo · Día", substring = true).performScrollTo().performClick()
+            compose.onNodeWithText("Semana").performClick()
+            compose.onNodeWithText("Resumen por día").performScrollTo().assertIsDisplayed()
+            saved.performScrollTo().performClick()
+            compose.onNodeWithText("Arroz · ", substring = true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Inicio",useUnmergedTree = true).performClick()
+            compose.onNodeWithText("Un lugar para tus compras").assertIsDisplayed()
+            compose.onNodeWithText("Registrar compra").performClick()
+            compose.onNodeWithText("Comercio o sucursal").performTextInput("Cambio")
+            compose.onNodeWithText("Inicio").performScrollTo().performClick()
+            compose.onNodeWithText("Descartar").performClick()
+            compose.onNodeWithText("Un lugar para tus compras").assertIsDisplayed()
+        } finally { db.close() }
+    }
+
     private fun capture(name: String) {
         val output = File("build/reports/screenshots/$name.png")
         requireNotNull(output.parentFile).mkdirs()
@@ -114,3 +162,9 @@ class NavigationTest {
         bitmap.recycle()
     }
 }
+
+
+
+
+
+

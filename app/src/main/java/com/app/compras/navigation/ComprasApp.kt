@@ -75,7 +75,11 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
     }
     LaunchedEffect(route) { onClearStatus() }
     fun navigate(target: String) {
-        if (target == "tutorial") {
+        if (target == "home") {
+            nav.popBackStack("home", inclusive = false)
+            return
+        }
+        if (target == "tutorial" || target == "purchase" || target.startsWith("edit/")) {
             nav.navigate(target) { launchSingleTop = true }
             return
         }
@@ -100,7 +104,7 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
         dismissButton = { TextButton(onClick = { pendingRoute = null }) { Text(stringResource(R.string.keep_editing)) } },
     )
     Scaffold(bottomBar = {
-        if (route != "tutorial" && largeText) Surface(tonalElevation = 3.dp) {
+        if (route in destinations.map { it.route } && largeText) Surface(tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
                 Text(stringResource(destinations.first { it.route == route }.label), style = MaterialTheme.typography.titleMedium)
                 Box {
@@ -115,7 +119,7 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
                     }
                 }
             }
-        } else if (route != "tutorial") NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+        } else if (route in destinations.map { it.route }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
             destinations.forEach { destination ->
                 NavigationBarItem(selected = route == destination.route,
                     onClick = { if (route != destination.route) requestNavigation(destination.route) },
@@ -133,20 +137,23 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
         ) {
             composable("home") {
                 Page {
-                    Text(stringResource(R.string.local_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    PageTitle(if (state.profile.displayName.isBlank()) stringResource(R.string.home_title)
-                        else stringResource(R.string.home_greeting, state.profile.displayName), stringResource(R.string.home_intro))
-                    InfoCard(stringResource(R.string.foundation_title), stringResource(R.string.foundation_body))
-                    Button(onClick = { navigate("profile") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.configure_profile))
-                    }
-                    InfoCard(stringResource(R.string.coming_title), stringResource(R.string.coming_body))
-                    Text(stringResource(R.string.phase_label), style = MaterialTheme.typography.labelMedium)
+                    Text(if (state.profile.displayName.isBlank()) stringResource(R.string.home_title) else stringResource(R.string.home_greeting, state.profile.displayName), style = MaterialTheme.typography.headlineMedium)
+                    Button(onClick = { navigate("purchase") }) { Text("Registrar compra") }
+                    OutlinedButton(onClick = { navigate("expenses") }) { Text("Ver historial y presupuesto") }
+                    TextButton(onClick = { navigate("profile") }) { Text(stringResource(R.string.configure_profile)) }
                 }
             }
-            composable("prices") { ComingScreen(R.string.prices_title, R.string.prices_body) { navigate("home") } }
+            composable("prices") { PriceHistory() }
             composable("lists") { ComingScreen(R.string.lists_title, R.string.lists_body) { navigate("home") } }
-            composable("expenses") { ComingScreen(R.string.expenses_title, R.string.expenses_body) { navigate("home") } }
+            composable("expenses") { Expenses(edit = { navigate("edit/$it") }) { navigate("purchase") } }
+            composable("edit/{id}") { entry ->
+                val dao = LocalShopping.current
+                val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
+                receipts.find { it.purchase.id == entry.arguments?.getString("id") }?.let { receipt ->
+                    PurchaseForm(receipt, home = { navigate("home") }, back = { nav.popBackStack() }) { nav.popBackStack() }
+                }
+            }
+            composable("purchase") { PurchaseForm(home = { navigate("home") }, back = { nav.popBackStack() }) { nav.navigate("expenses") { popUpTo("purchase") { inclusive = true }; launchSingleTop = true } } }
             composable("profile") {
                 ProfileScreen(state.settings, draftName, status, { draftName = it; onClearStatus() },
                     { onSaveName(draftName) }, onTypography, { requestNavigation("tutorial") })
@@ -164,3 +171,8 @@ private fun ComingScreen(title: Int, body: Int, onHome: () -> Unit) {
         OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back_home)) }
     }
 }
+
+
+
+
+

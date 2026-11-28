@@ -16,6 +16,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @javax.inject.Inject lateinit var database: com.app.compras.data.local.ComprasDatabase
     private val viewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,9 +29,12 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val status by viewModel.saveStatus.collectAsStateWithLifecycle()
             ComprasTheme((state as? AppState.Ready)?.settings ?: UserSettings()) {
+                androidx.compose.runtime.CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides database.shoppingDao()) {
                 ComprasApp(state, status, viewModel::retry, viewModel::completeTutorial,
                     viewModel::saveProfile, viewModel::setTypography, viewModel::clearStatus)
+                }
             }
         }
     }
 }
+

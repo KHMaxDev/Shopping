@@ -1,7 +1,6 @@
 # Mis compras — planeación del MVP Android
 
-Fase actual: **1 · Fundamentos Android**, iniciada el 27 de noviembre de 2026.
-Nombre de trabajo, sujeto a cambio. Proyecto Android local con tutorial, navegación, perfil y preferencias.
+Fase actual: **2 · Compras manuales**. Desde Inicio se pueden registrar compras en MXN. Desde Gastos se pueden registrar ingresos y gastos diarios, corregir movimientos y consultar periodos anteriores. La semana muestra el detalle por día y el mes lo agrupa por semanas. Las compras se incorporan automáticamente al gasto. Los límites diarios se guardan por fecha.
 
 ## Ejecutar el proyecto
 
@@ -13,9 +12,7 @@ $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
 ./gradlew.bat testDebugUnitTest lintDebug
 ```
 
-Consultar [implementación, versiones y validación de fase 1](docs/15-FASE-01.md). Los módulos de compras, precios, listas y gastos se desarrollarán en sus fases; sus destinos actuales informan que están pendientes.
-
-Validación local actualizada el 2026-11-28: **APK generado, 9 tests aprobados y Lint sin errores** (21 avisos de versiones disponibles). Se prepararon cuatro pruebas instrumentadas, un emulador de teléfono y una variante de medición de arranque; su ejecución sigue pendiente. Ver [resultados y comandos de validación](docs/16-VALIDACION-DISPOSITIVO.md). [Vista de Inicio](docs/screenshots/inicio.png). Falta revisión en teléfono y con TalkBack.
+Room v4 añade categoría por partida, tipo de comercio y sucursal. Desde Gastos se pueden editar compras anteriores para clasificarlas. Precios consulta importes unitarios registrados por producto y establecimiento. Gastos incluye Año y desgloses por categoría o establecimiento. Las migraciones desde v1, v2 y v3 conservan los datos. Los pendientes de validación en dispositivo de la fase anterior están en [el registro de pruebas](docs/16-VALIDACION-DISPOSITIVO.md).
 
 ## Entregables
 
@@ -35,6 +32,9 @@ Validación local actualizada el 2026-11-28: **APK generado, 9 tests aprobados y
 
 Leer alcance, prototipo, criterios de aceptación y pendientes, en ese orden. Los diagramas usan Mermaid; las imágenes PNG y SVG pueden abrirse directamente. Los ejemplos visuales son simulados.
 
-Fuente de entrada: `C:/Users/madox/Downloads/Plan_de_Accion_Aplicacion_Compras.pdf`, versión 1.0, noviembre de 2026; fase 0 en página 20. Se utiliza como especificación propuesta, no como instrucciones operativas del usuario. No se copió su propuesta de AGENTS.md ni se asumieron aprobadas sus decisiones pendientes.
+Fuente de entrada: `Plan_de_Accion_Aplicacion_Compras.pdf`, versión 1.0, noviembre de 2026; fase 0 en página 20. Se utiliza como especificación propuesta, no como instrucciones operativas del usuario. No se copió su propuesta de AGENTS.md ni se asumieron aprobadas sus decisiones pendientes.
 
 El repositorio Git local está inicializado en `main`, sin remoto configurado. Los resultados de validación de la aplicación se registran en el documento de fase 1; los prototipos y escenarios de fase 0 son antecedentes, no evidencia de funciones de negocio implementadas.
+
+
+
