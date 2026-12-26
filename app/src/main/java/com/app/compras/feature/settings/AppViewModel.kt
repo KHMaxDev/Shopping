@@ -31,7 +31,7 @@ class AppViewModel @Inject constructor(
     val state: StateFlow<AppState> = reload.flatMapLatest {
         combine(settingsRepository.settings, profileRepository.profile) { settings, profile ->
             AppState.Ready(settings, profile) as AppState
-        }.onStart { emit(AppState.Loading) }.catch { error ->
+        }.catch { error ->
             if (error is CancellationException) throw error
             emit(AppState.ReadError)
         }
@@ -43,6 +43,7 @@ class AppViewModel @Inject constructor(
     }
     fun completeTutorial() = write { settingsRepository.completeTutorial() }
     fun saveProfile(name: String) = write { profileRepository.updateName(name) }
+    fun setBudgetAlerts(enabled: Boolean) = write { settingsRepository.setBudgetAlerts(enabled) }
     fun setTypography(scale: Float, font: FontChoice) = write { settingsRepository.setTypography(scale, font) }
 
     private fun write(action: suspend () -> Unit) {
@@ -59,3 +60,4 @@ class AppViewModel @Inject constructor(
         }
     }
 }
+

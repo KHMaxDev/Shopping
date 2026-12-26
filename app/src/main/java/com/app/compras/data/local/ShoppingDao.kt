@@ -9,7 +9,7 @@ import java.time.LocalDate
 @Entity
 data class Purchase(@PrimaryKey val id: String, val store: String, val date: String, val cents: Long,
     @ColumnInfo(defaultValue = "''") val branch: String = "",
-    @ColumnInfo(defaultValue = "'Sin clasificar'") val storeType: String = "Sin clasificar")
+    @ColumnInfo(defaultValue = "'Sin clasificar'") val storeType: String = "Sin clasificar", val ticketHash: String? = null)
 @Entity(primaryKeys = ["purchaseId","position"], foreignKeys = [ForeignKey(entity = Purchase::class, parentColumns = ["id"], childColumns = ["purchaseId"], onDelete = ForeignKey.CASCADE)])
 data class PurchaseLine(val purchaseId: String, val position: Int, val product: String, val quantity: String, val unitCents: Long,
     @ColumnInfo(defaultValue = "'Sin clasificar'") val category: String = "Sin clasificar")
@@ -31,8 +31,20 @@ fun subtotal(quantity: String, unitCents: Long): Long {
 @Entity
 data class Movement(@PrimaryKey val id: String, val date: String, val income: Boolean, val cents: Long, val note: String)
 
+@Entity
+data class ShoppingList(@PrimaryKey val id: String, val name: String)
+
+@Entity(foreignKeys = [ForeignKey(entity = ShoppingList::class, parentColumns = ["id"], childColumns = ["listId"], onDelete = ForeignKey.CASCADE)], indices = [Index("listId")])
+data class ListEntry(@PrimaryKey val id: String, val listId: String, val product: String, val quantity: String, val bought: Boolean = false)
+
 @Dao
 abstract class ShoppingDao {
+    @Query("SELECT * FROM ShoppingList ORDER BY rowid DESC") abstract fun shoppingLists(): Flow<List<ShoppingList>>
+    @Query("SELECT * FROM ListEntry WHERE listId = :listId ORDER BY rowid") abstract fun listEntries(listId: String): Flow<List<ListEntry>>
+    @Insert abstract suspend fun createList(value: ShoppingList)
+    @Insert abstract suspend fun addEntries(values: List<ListEntry>)
+    @Query("UPDATE ListEntry SET bought = :bought WHERE id = :id") abstract suspend fun markEntry(id: String, bought: Boolean)
+    @Query("UPDATE ListEntry SET product = :product, quantity = :quantity WHERE id = :id") abstract suspend fun editEntry(id: String, product: String, quantity: String)
     @Query("SELECT * FROM Movement ORDER BY date DESC, rowid DESC") abstract fun movements(): Flow<List<Movement>>
     @Upsert abstract suspend fun putMovement(value: Movement)
     @Query("DELETE FROM Movement WHERE id = :id") abstract suspend fun removeMovement(id: String)
@@ -56,6 +68,8 @@ abstract class ShoppingDao {
         insertLines(lines)
     }
 }
+
+
 
 
 

@@ -4,7 +4,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($Serial -notmatch '^emulator-\d+$') { throw 'Usar únicamente el emulador dedicado.' }
-$avdName = @(& $Adb -s $Serial emu avd name)
+$avdName = @(& $Adb -s $Serial shell getprop ro.boot.qemu.avd_name)
 if ($LASTEXITCODE -ne 0 -or $avdName[0].Trim() -ne 'Compras_API36') {
     throw 'El AVD no es Compras_API36. No se modificará otro dispositivo.'
 }
@@ -21,6 +21,10 @@ $result = (& $Adb -s $Serial shell am instrument -w -r 'com.app.compras.test/com
 $instrumentExit = $LASTEXITCODE
 $result | Set-Content -Encoding utf8 (Join-Path $directory 'instrumentation.txt')
 Write-Output $result
-if ($instrumentExit -ne 0 -or $result -notmatch 'OK \(4 tests\)') {
-    throw 'La instrumentación no aprobó las cuatro pruebas; revisar instrumentation.txt.'
+if ($instrumentExit -ne 0 -or $result -notmatch 'OK \(7 tests\)') {
+    throw 'La instrumentación no aprobó las siete pruebas; revisar instrumentation.txt.'
 }
+
+
+
+

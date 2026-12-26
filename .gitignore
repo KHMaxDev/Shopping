@@ -12,3 +12,6 @@ local.properties
 build/
 **/build/
 .idea/
+
+# Capturas y adjuntos locales
+.codex-attachments/

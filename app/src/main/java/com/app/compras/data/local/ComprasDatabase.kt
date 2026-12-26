@@ -24,11 +24,13 @@ interface ProfileDao {
     suspend fun upsert(profile: UserProfileEntity)
 }
 
-@Database(entities = [UserProfileEntity::class, Purchase::class, PurchaseLine::class, Budget::class, Movement::class], autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3), androidx.room.AutoMigration(from = 3, to = 4)], version = 4, exportSchema = true)
+@Database(entities = [UserProfileEntity::class, Purchase::class, PurchaseLine::class, Budget::class, Movement::class, ShoppingList::class, ListEntry::class], autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3), androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5), androidx.room.AutoMigration(from = 5, to = 6)], version = 6, exportSchema = true)
 abstract class ComprasDatabase : RoomDatabase() {
     abstract fun shoppingDao(): ShoppingDao
     abstract fun profileDao(): ProfileDao
 }
+
+
 
 
 

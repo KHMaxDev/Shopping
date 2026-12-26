@@ -34,7 +34,8 @@ private val destinations = listOf(
 
 @Composable
 fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompleteTutorial: () -> Unit,
-    onSaveName: (String) -> Unit, onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit) {
+    onSaveName: (String) -> Unit, onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit,
+    onBudgetAlerts: (Boolean) -> Unit = {}) {
     Surface(Modifier.fillMaxSize()) {
         when (state) {
             AppState.Loading -> Page(Modifier.safeDrawingPadding()) {
@@ -49,7 +50,7 @@ fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompl
                 if (!state.settings.tutorialCompleted) {
                     Box(Modifier.safeDrawingPadding()) { TutorialScreen(false, status, onCompleteTutorial) }
                 } else {
-                    MainNavigation(state, status, onSaveName, onTypography, onClearStatus)
+                    MainNavigation(state, status, onSaveName, onTypography, onClearStatus, onBudgetAlerts)
                 }
             }
         }
@@ -58,7 +59,7 @@ fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompl
 
 @Composable
 private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName: (String) -> Unit,
-    onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit) {
+    onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit, onBudgetAlerts: (Boolean) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
@@ -79,7 +80,7 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
             nav.popBackStack("home", inclusive = false)
             return
         }
-        if (target == "tutorial" || target == "purchase" || target.startsWith("edit/")) {
+        if (target == "tutorial" || target == "scan" || target == "purchase" || target.startsWith("edit/")) {
             nav.navigate(target) { launchSingleTop = true }
             return
         }
@@ -139,13 +140,14 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
                 Page {
                     Text(if (state.profile.displayName.isBlank()) stringResource(R.string.home_title) else stringResource(R.string.home_greeting, state.profile.displayName), style = MaterialTheme.typography.headlineMedium)
                     Button(onClick = { navigate("purchase") }) { Text("Registrar compra") }
+                    OutlinedButton(onClick = { navigate("scan") }) { Text("Escanear ticket") }
                     OutlinedButton(onClick = { navigate("expenses") }) { Text("Ver historial y presupuesto") }
                     TextButton(onClick = { navigate("profile") }) { Text(stringResource(R.string.configure_profile)) }
                 }
             }
             composable("prices") { PriceHistory() }
-            composable("lists") { ComingScreen(R.string.lists_title, R.string.lists_body) { navigate("home") } }
-            composable("expenses") { Expenses(edit = { navigate("edit/$it") }) { navigate("purchase") } }
+            composable("lists") { ShoppingLists() }
+            composable("expenses") { Expenses(state.settings.budgetAlerts, onBudgetAlerts, status, edit = { navigate("edit/$it") }) { navigate("purchase") } }
             composable("edit/{id}") { entry ->
                 val dao = LocalShopping.current
                 val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
@@ -153,6 +155,9 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
                     PurchaseForm(receipt, home = { navigate("home") }, back = { nav.popBackStack() }) { nav.popBackStack() }
                 }
             }
+            composable("scan") { ScanTicket(home = { navigate("home") }, back = { nav.popBackStack() }) {
+                nav.navigate("expenses") { popUpTo("scan") { inclusive = true }; launchSingleTop = true }
+            } }
             composable("purchase") { PurchaseForm(home = { navigate("home") }, back = { nav.popBackStack() }) { nav.navigate("expenses") { popUpTo("purchase") { inclusive = true }; launchSingleTop = true } } }
             composable("profile") {
                 ProfileScreen(state.settings, draftName, status, { draftName = it; onClearStatus() },
@@ -171,6 +176,8 @@ private fun ComingScreen(title: Int, body: Int, onHome: () -> Unit) {
         OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back_home)) }
     }
 }
+
+
 
 
 
