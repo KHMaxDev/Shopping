@@ -26,29 +26,31 @@ private fun Field(label: String, value: String, change: (String) -> Unit) {
 
 @Composable
 private fun Suggestions(names: List<String>, query: String, select: (String) -> Unit) {
+    if (query.isBlank()) return
     names.distinct().filter { it.contains(query, true) && it != query }.take(5).forEach {
         TextButton(onClick = { select(it) }) { Text(it) }
     }
 }
 
 @Composable
-fun PurchaseForm(existing: Receipt? = null, home: () -> Unit, back: () -> Unit, done: () -> Unit) {
+fun PurchaseForm(existing: Receipt? = null, scan: ScanDraft? = null, home: () -> Unit, back: () -> Unit, done: () -> Unit) {
     val dao = LocalShopping.current
     val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
-    var store by rememberSaveable { mutableStateOf(existing?.purchase?.store.orEmpty()) }
+    var store by rememberSaveable { mutableStateOf(existing?.purchase?.store ?: scan?.store.orEmpty()) }
     var branch by rememberSaveable { mutableStateOf(existing?.purchase?.branch.orEmpty()) }
     var storeType by rememberSaveable { mutableStateOf(existing?.purchase?.storeType ?: unclassified) }
     var category by rememberSaveable { mutableStateOf(unclassified) }
-    var date by rememberSaveable { mutableStateOf(existing?.purchase?.date ?: today().toString()) }
+    var date by rememberSaveable { mutableStateOf(existing?.purchase?.date ?: scan?.date ?: today().toString()) }
     var product by rememberSaveable { mutableStateOf("") }
     var qty by rememberSaveable { mutableStateOf("1") }
     var price by rememberSaveable { mutableStateOf("") }
+    var printed by rememberSaveable { mutableStateOf(scan?.total.orEmpty()) }
     var manual by rememberSaveable { mutableStateOf(existing?.takeIf { it.lines.isEmpty() }?.let { BigDecimal.valueOf(it.purchase.cents,2).toPlainString() }.orEmpty()) }
     // Triples of name, quantity and cents keep the draft in Android saved state.
-    var draft by rememberSaveable { mutableStateOf(ArrayList(existing?.lines.orEmpty().sortedBy { it.position }.flatMap { listOf(it.product,it.quantity,it.unitCents.toString(),it.category) })) }
+    var draft by rememberSaveable { mutableStateOf(ArrayList((existing?.lines ?: scan?.lines.orEmpty()).sortedBy { it.position }.flatMap { listOf(it.product,it.quantity,it.unitCents.toString(),it.category) })) }
     val rows = draft.chunked(4)
-    val total = if (rows.isEmpty()) amount(manual) else rows.sumOf { subtotal(it[1], it[2].toLong()) }
+    val total = if (rows.isEmpty()) amount(if (scan == null) manual else printed) else rows.sumOf { subtotal(it[1], it[2].toLong()) }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var duplicate by remember { mutableStateOf(false) }
@@ -56,7 +58,7 @@ fun PurchaseForm(existing: Receipt? = null, home: () -> Unit, back: () -> Unit, 
         if (busy) return
         busy = true
         val id = existing?.purchase?.id ?: UUID.randomUUID().toString()
-        val purchase = Purchase(id, store.trim(), date, requireNotNull(total), branch.trim(), storeType)
+        val purchase = Purchase(id, store.trim(), date, requireNotNull(total), branch.trim(), storeType, existing?.purchase?.ticketHash ?: scan?.hash)
         val lines = rows.mapIndexed { index, r -> PurchaseLine(id,index,r[0],r[1],r[2].toLong(),r[3]) }
         scope.launch {
             try { if (existing == null) dao.save(purchase,lines) else dao.replace(purchase,lines)
@@ -68,7 +70,7 @@ fun PurchaseForm(existing: Receipt? = null, home: () -> Unit, back: () -> Unit, 
     var leave by rememberSaveable { mutableStateOf("") }
     val originalRows = existing?.lines.orEmpty().sortedBy { it.position }.flatMap { listOf(it.product,it.quantity,it.unitCents.toString(),it.category) }
     val originalManual = existing?.takeIf { it.lines.isEmpty() }?.let { BigDecimal.valueOf(it.purchase.cents,2).toPlainString() }.orEmpty()
-    val dirty = store != existing?.purchase?.store.orEmpty() || date != (existing?.purchase?.date ?: today().toString()) ||
+    val dirty = scan != null || store != existing?.purchase?.store.orEmpty() || date != (existing?.purchase?.date ?: today().toString()) ||
         branch != existing?.purchase?.branch.orEmpty() || storeType != (existing?.purchase?.storeType ?: unclassified) || draft != originalRows || product.isNotEmpty() || price.isNotEmpty() || qty != "1" || manual != originalManual
     androidx.activity.compose.BackHandler(enabled = dirty || busy) { if (!busy) leave = "back" }
     if (leave.isNotEmpty()) AlertDialog(onDismissRequest = { leave = "" }, title = { Text("¿Descartar los cambios?") },
@@ -76,7 +78,13 @@ fun PurchaseForm(existing: Receipt? = null, home: () -> Unit, back: () -> Unit, 
         dismissButton = { TextButton(onClick = { leave = "" }) { Text("Seguir editando") } })
     Page {
         TextButton(enabled = !busy, onClick = { if (dirty) leave = "home" else home() }) { Text("Inicio") }
-        Text(if (existing == null) "Registrar compra" else "Editar compra", style = MaterialTheme.typography.headlineMedium)
+        Text(if (scan != null) "Revisar ticket" else if (existing == null) "Registrar compra" else "Editar compra", style = MaterialTheme.typography.headlineMedium)
+        if (scan != null) {
+            var showText by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { showText = !showText }) { Text(if (showText) "Ocultar texto leído" else "Ver texto leído") }
+            if (showText) Text(scan.raw)
+            Field("Total impreso (MXN)",printed) { printed = it }
+        }
         Field("Comercio o sucursal",store) { store = it }
         Suggestions(receipts.map { it.purchase.store },store) { selected ->
             store = selected
@@ -94,6 +102,10 @@ fun PurchaseForm(existing: Receipt? = null, home: () -> Unit, back: () -> Unit, 
         Text("Productos", style = MaterialTheme.typography.titleLarge)
         rows.forEachIndexed { i,r ->
             Text(r[0] + " · " + r[1] + " × " + money(r[2].toLong()) + " = " + money(subtotal(r[1],r[2].toLong())))
+            if (scan != null) TextButton(onClick = {
+                product = r[0]; qty = r[1]; price = BigDecimal.valueOf(r[2].toLong(),2).toPlainString(); category = r[3]
+                draft = ArrayList(rows.filterIndexed { j,_ -> j != i }.flatten())
+            }, enabled = product.isBlank() && price.isBlank()) { Text("Corregir " + r[0]) }
             SelectValue("Categoría de " + r[0],r[3],categories) { selected ->
                 draft = ArrayList(draft).apply { set(i * 4 + 3, selected) }
             }
@@ -117,26 +129,28 @@ fun PurchaseForm(existing: Receipt? = null, home: () -> Unit, back: () -> Unit, 
                 category = unclassified; product = ""; price = ""; qty = "1"; manual = ""; error = ""
             }
         }) { Text("Añadir producto") }
-        if (rows.isEmpty()) Field("Total sin desglose (MXN)",manual) { manual = it }
+        if (rows.isEmpty() && scan == null) Field("Total sin desglose (MXN)",manual) { manual = it }
         Text("Total: " + (total?.let(::money) ?: "—"),style = MaterialTheme.typography.titleLarge)
         if (error.isNotEmpty()) Text(error,color = MaterialTheme.colorScheme.error)
         Button(enabled = !busy, onClick = {
             when {
                 product.isNotBlank() || price.isNotBlank() -> error = "Añade el producto pendiente antes de guardar."
                 store.isBlank() || runCatching { LocalDate.parse(date) <= today() }.getOrDefault(false) == false || total == null -> error = "Revisa el comercio, la fecha y el total."
+                scan != null && (amount(printed) == null || amount(printed) != total) -> error = "Comprueba el total impreso y las partidas. Deben coincidir."
+                scan != null && receipts.any { it.purchase.ticketHash == scan.hash } -> duplicate = true
                 receipts.any { it.purchase.id != existing?.purchase?.id && it.purchase.store.equals(store.trim(),true) && it.purchase.branch.equals(branch.trim(),true) && it.purchase.date == date && it.purchase.cents == total } -> duplicate = true
                 else -> save()
             }
         }) { Text("Guardar compra") }
     }
     if (duplicate) AlertDialog(onDismissRequest = { duplicate = false },title = { Text("¿Es otra compra?") },
-        text = { Text("Ya hay una compra con ese comercio, fecha e importe.") },
+        text = { Text("Hay una compra que podría corresponder al mismo ticket.") },
         confirmButton = { TextButton(onClick = { duplicate = false; save() }) { Text("Guardar otra compra") } },
         dismissButton = { TextButton(onClick = { duplicate = false }) { Text("Revisar") } })
 }
 
 @Composable
-fun Expenses(edit: (String) -> Unit, add: () -> Unit) {
+fun Expenses(alertsEnabled: Boolean, onBudgetAlerts: (Boolean) -> Unit, status: com.app.compras.feature.settings.SaveStatus, edit: (String) -> Unit, add: () -> Unit) {
     val dao = LocalShopping.current
     val history by remember(dao) { dao.receipts() }.collectAsState(emptyList())
     val budgets by remember(dao) { dao.budgets() }.collectAsState(emptyList())
@@ -160,6 +174,7 @@ fun Expenses(edit: (String) -> Unit, add: () -> Unit) {
     val budget = budgets.firstOrNull { it.period == key }
     Page {
         Text("Gastos",style = MaterialTheme.typography.headlineMedium)
+        ExpenseQuestions(history, movements)
         PeriodSelect(period) { period = it; error = ""; editing = false }
         Row {
             TextButton(onClick = { anchor = start.minusDays(1).toString(); editing = false }) { Text("Anterior") }
@@ -168,6 +183,9 @@ fun Expenses(edit: (String) -> Unit, add: () -> Unit) {
         }
         Text("$start al " + end.minusDays(1))
         Text("Recibiste " + money(income) + " y gastaste " + money(spent) + ". Saldo del periodo: " + money(income - spent))
+        if (budget != null) {
+            BudgetAlertControls(budget.cents, spent, alertsEnabled, onBudgetAlerts, status)
+        }
         SpendingBreakdown(purchases,entries)
         MovementControls(dao, entries, minOf(today(), LocalDate.parse(anchor)))
         if (period != "Diario") ReportChart(report,period == "Mensual",period == "Anual")
@@ -210,6 +228,9 @@ fun Expenses(edit: (String) -> Unit, add: () -> Unit) {
             dismissButton = { TextButton(onClick = { removal = null }) { Text("Cancelar") } })
     }
 }
+
+
+
 
 
 

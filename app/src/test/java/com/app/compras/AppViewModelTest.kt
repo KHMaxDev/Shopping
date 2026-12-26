@@ -21,6 +21,7 @@ class AppViewModelTest {
             val settings = object : SettingsRepository {
                 override val settings = flow { if (broken) throw IOException("read"); emit(UserSettings(true)) }
                 override suspend fun completeTutorial() = Unit
+                override suspend fun setBudgetAlerts(enabled: Boolean) = Unit
                 override suspend fun setTypography(scale: Float, font: FontChoice) = Unit
             }
             val vm = AppViewModel(settings, FakeProfile())
@@ -45,6 +46,7 @@ class AppViewModelTest {
             val repository = object : SettingsRepository {
                 override val settings = MutableStateFlow(UserSettings())
                 override suspend fun completeTutorial() { throw IOException("full disk") }
+                override suspend fun setBudgetAlerts(enabled: Boolean) = Unit
                 override suspend fun setTypography(scale: Float, font: FontChoice) = Unit
             }
             val vm = AppViewModel(repository, FakeProfile())
@@ -60,8 +62,34 @@ class AppViewModelTest {
         }
     }
 
+    @Test fun returningFromExternalCameraKeepsReadyStateWhileStorageReopens() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val repository = object : SettingsRepository {
+            override val settings = flow { delay(100); emit(UserSettings(true)) }
+            override suspend fun completeTutorial() = Unit
+            override suspend fun setBudgetAlerts(enabled: Boolean) = Unit
+            override suspend fun setTypography(scale: Float, font: FontChoice) = Unit
+        }
+        val vm = AppViewModel(repository, FakeProfile())
+        try {
+            val first = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect() }
+            advanceTimeBy(101)
+            assertTrue(vm.state.value is AppState.Ready)
+            first.cancel()
+            advanceTimeBy(10_000)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect() }
+            runCurrent()
+            assertTrue(vm.state.value is AppState.Ready)
+        } finally {
+            vm.viewModelScope.cancel()
+            runCurrent()
+            Dispatchers.resetMain()
+        }
+    }
+
     private class FakeProfile : ProfileRepository {
         override val profile = MutableStateFlow(UserProfile())
         override suspend fun updateName(name: String) { profile.value = UserProfile(name) }
     }
 }
+

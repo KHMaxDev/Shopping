@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
             ComprasTheme((state as? AppState.Ready)?.settings ?: UserSettings()) {
                 androidx.compose.runtime.CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides database.shoppingDao()) {
                 ComprasApp(state, status, viewModel::retry, viewModel::completeTutorial,
-                    viewModel::saveProfile, viewModel::setTypography, viewModel::clearStatus)
+                    viewModel::saveProfile, viewModel::setTypography, viewModel::clearStatus, viewModel::setBudgetAlerts)
                 }
             }
         }

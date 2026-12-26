@@ -1,6 +1,6 @@
 # Mis compras — planeación del MVP Android
 
-Fase actual: **2 · Compras manuales**. Desde Inicio se pueden registrar compras en MXN. Desde Gastos se pueden registrar ingresos y gastos diarios, corregir movimientos y consultar periodos anteriores. La semana muestra el detalle por día y el mes lo agrupa por semanas. Las compras se incorporan automáticamente al gasto. Los límites diarios se guardan por fecha.
+Fase actual: **3 · Digitalización de tickets**. Desde Inicio se pueden registrar compras en MXN. Desde Gastos se pueden registrar ingresos y gastos diarios, corregir movimientos y consultar periodos anteriores. La semana muestra el detalle por día y el mes lo agrupa por semanas. Las compras se incorporan automáticamente al gasto. Los límites diarios se guardan por fecha.
 
 ## Ejecutar el proyecto
 
@@ -12,7 +12,9 @@ $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
 ./gradlew.bat testDebugUnitTest lintDebug
 ```
 
-Room v4 añade categoría por partida, tipo de comercio y sucursal. Desde Gastos se pueden editar compras anteriores para clasificarlas. Precios consulta importes unitarios registrados por producto y establecimiento. Gastos incluye Año y desgloses por categoría o establecimiento. Las migraciones desde v1, v2 y v3 conservan los datos. Los pendientes de validación en dispositivo de la fase anterior están en [el registro de pruebas](docs/16-VALIDACION-DISPOSITIVO.md).
+Desde Inicio → Escanear ticket se puede tomar o importar una foto. Si la foto contiene dos tickets lado a lado, selecciona «Ticket izquierdo» o «Ticket derecho» en «Zona de la foto» antes de importarla. Cada selección genera una compra independiente. El modelo latino de ML Kit se incluye en el APK. Revisa el comercio, la fecha, las partidas y el total impreso antes de guardar. La exactitud en tickets reales está pendiente de medición.
+    
+Room v5 conserva la huella de la imagen para advertir sobre duplicados. La versión v4 añade categoría por partida, tipo de comercio y sucursal. Desde Gastos se pueden editar compras anteriores para clasificarlas. Precios consulta importes unitarios registrados por producto y establecimiento. Gastos incluye Año y desgloses por categoría o establecimiento. Las migraciones desde v1, v2 y v3 conservan los datos. Los pendientes de validación en dispositivo de la fase anterior están en [el registro de pruebas](docs/16-VALIDACION-DISPOSITIVO.md).
 
 ## Entregables
 
@@ -35,6 +37,7 @@ Leer alcance, prototipo, criterios de aceptación y pendientes, en ese orden. Lo
 Fuente de entrada: `Plan_de_Accion_Aplicacion_Compras.pdf`, versión 1.0, noviembre de 2026; fase 0 en página 20. Se utiliza como especificación propuesta, no como instrucciones operativas del usuario. No se copió su propuesta de AGENTS.md ni se asumieron aprobadas sus decisiones pendientes.
 
 El repositorio Git local está inicializado en `main`, sin remoto configurado. Los resultados de validación de la aplicación se registran en el documento de fase 1; los prototipos y escenarios de fase 0 son antecedentes, no evidencia de funciones de negocio implementadas.
+
 
 
 

@@ -13,6 +13,7 @@ class LocalSettingsRepository @Inject constructor(
     private val store: DataStore<Preferences>,
 ) : SettingsRepository {
     private object Keys {
+        val alerts = booleanPreferencesKey("budget_alerts")
         val tutorial = booleanPreferencesKey("tutorial_completed")
         val scale = floatPreferencesKey("font_scale")
         val font = stringPreferencesKey("font_family")
@@ -20,11 +21,14 @@ class LocalSettingsRepository @Inject constructor(
 
     override val settings = store.data.map { prefs ->
         UserSettings(
+            budgetAlerts = prefs[Keys.alerts] ?: true,
             tutorialCompleted = prefs[Keys.tutorial] ?: false,
             fontScale = (prefs[Keys.scale] ?: 1f).takeIf { it.isFinite() }?.coerceIn(1f, 1.5f) ?: 1f,
             fontChoice = FontChoice.entries.firstOrNull { it.name == prefs[Keys.font] } ?: FontChoice.SYSTEM,
         )
     }
+
+    override suspend fun setBudgetAlerts(enabled: Boolean) { store.edit { it[Keys.alerts] = enabled } }
 
     override suspend fun completeTutorial() { store.edit { it[Keys.tutorial] = true } }
 

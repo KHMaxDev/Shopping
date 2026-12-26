@@ -1,5 +1,9 @@
 package com.app.compras.navigation
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +27,38 @@ internal fun SelectValue(label: String,value: String,options: List<String>,selec
     }
 }
 
+internal data class UnitQuote(val product: String, val unit: String, val cents: BigDecimal)
+
+private val presentation = Regex("""^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|pzas?|piezas?)\.?$""", RegexOption.IGNORE_CASE)
+
+internal fun unitQuote(name: String, cents: Long): UnitQuote? {
+    val match = presentation.matchEntire(name.trim()) ?: return null
+    val product = match.groupValues[1].trim()
+    if (Regex("""\d\s*[x×]\s*$""", RegexOption.IGNORE_CASE).containsMatchIn(product)) return null
+    val size = match.groupValues[2].replace(',', '.').toBigDecimal()
+    if (size.signum() <= 0) return null
+    val unit = match.groupValues[3].lowercase()
+    val base = if (unit in listOf("ml","g")) size.movePointLeft(3) else size
+    val dimension = when (unit) {
+        "kg","g" -> "kg"
+        "l","ml" -> "L"
+        else -> "pieza"
+    }
+    return UnitQuote(product.lowercase(),dimension,cents.toBigDecimal().divide(base,8,RoundingMode.HALF_UP))
+}
+
+internal fun observationLabel(p: Purchase, today: LocalDate): String {
+    val days = ChronoUnit.DAYS.between(LocalDate.parse(p.date),today)
+    val age = when {
+        days < 0 -> "Fecha futura"
+        days == 0L -> "Reciente"
+        days < 4 -> "Referencia reciente"
+        days <= 7 -> "Por verificar"
+        else -> "Antiguo"
+    }
+    val source = if (p.ticketHash == null) "Compra manual" else "Ticket escaneado"
+    return listOf(p.date,storeLabel(p),source,age).joinToString(" · ")
+}
 @Composable
 internal fun PriceHistory() {
     val dao = LocalShopping.current
@@ -36,13 +72,27 @@ internal fun PriceHistory() {
         if (receipts.isEmpty()) Text("Registra una compra con productos para consultar sus precios.")
         else {
             SelectValue("Establecimiento",selected,listOf(all) + stores) { selected = it }
-            OutlinedTextField(product,{ product = it },singleLine = true,label = { Text("Buscar producto") })
+            OutlinedTextField(product,{ product = it },singleLine = true,label = { Text("Producto, marca o presentación") })
             val observations = receipts.filter { selected == all || storeLabel(it.purchase) == selected }
                 .flatMap { receipt -> receipt.lines.sortedBy { it.position }.filter { it.product.contains(product.trim(),true) }.map { receipt.purchase to it } }
             if (observations.isEmpty()) Text("Sin precios registrados para esta selección.")
+            val today = today()
+            val comparisons = observations.filter { it.first.date <= today.toString() }
+                .distinctBy { (p,line) -> Triple(p.store,p.branch,line.product.trim().lowercase()) }
+                .mapNotNull { (p,line) -> unitQuote(line.product,line.unitCents)?.let { Triple(p,line,it) } }
+                .groupBy { (_,_,quote) -> quote.product to quote.unit }
+            comparisons.forEach { (group,offers) ->
+                Text("Comparar ${group.first} por ${group.second}",style = MaterialTheme.typography.titleMedium)
+                offers.sortedBy { it.third.cents }.forEach { (p,line,quote) ->
+                    val normalized = quote.cents.movePointLeft(2).setScale(2,RoundingMode.HALF_UP)
+                    Text("${line.product} · $$normalized/${quote.unit}")
+                    Text(observationLabel(p,today))
+                }
+            }
+            if (observations.isNotEmpty()) Text("Historial de precios",style = MaterialTheme.typography.titleLarge)
             observations.forEach { (purchase,line) ->
                 Text(line.product + " · " + money(line.unitCents) + " por unidad",style = MaterialTheme.typography.titleMedium)
-                Text(listOf(purchase.date,storeLabel(purchase),purchase.storeType,line.category).joinToString(" · "))
+                Text(observationLabel(purchase,today))
             }
         }
     }
@@ -70,3 +120,6 @@ internal fun SpendingBreakdown(purchases: List<Receipt>,entries: List<Movement>)
     if (totals.isEmpty()) Text("Sin gastos en este periodo.")
     totals.entries.sortedByDescending { it.value }.forEach { Text(it.key + " · " + money(it.value)) }
 }
+
+
+

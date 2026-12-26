@@ -44,6 +44,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
@@ -78,3 +79,4 @@ dependencies {
     androidTestImplementation(libs.room.testing)
     kspAndroidTest(libs.hilt.compiler)
 }
+
