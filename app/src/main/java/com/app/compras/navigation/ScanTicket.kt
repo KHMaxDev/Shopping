@@ -17,9 +17,15 @@ import kotlinx.coroutines.*
 import java.io.File
 import java.security.MessageDigest
 
+/** Deletes camera photos left by an interrupted scan. Files created after [before] may still be in use. */
+internal fun removeStaleTicketPhotos(directory: File,keep: String,before: Long) {
+    directory.listFiles().orEmpty().filter { it.absolutePath != keep && it.lastModified() < before }.forEach { it.delete() }
+}
+
 @Composable
 internal fun ScanTicket(home: () -> Unit,back: () -> Unit,done: () -> Unit) {
     val context = LocalContext.current
+    val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
     var region by rememberSaveable { mutableStateOf("Completa") }
     var source by rememberSaveable { mutableStateOf("") }
     var cameraPath by rememberSaveable { mutableStateOf("") }
@@ -35,6 +41,17 @@ internal fun ScanTicket(home: () -> Unit,back: () -> Unit,done: () -> Unit) {
             if (ok) error = "La cámara no entregó la foto. Vuelve a tomarla o importa una imagen."
             photo?.delete()
             cameraPath = ""
+        }
+    }
+    val opened = remember { System.currentTimeMillis() }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { removeStaleTicketPhotos(File(context.cacheDir,"ticket-camera"),cameraPath,opened) }
+    }
+    DisposableEffect(activity) {
+        onDispose {
+            // A stopped or recreated activity still needs the photo; leaving the screen does not.
+            if (activity?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) == true && cameraPath.isNotEmpty())
+                File(cameraPath).delete()
         }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) source = uri.toString() }

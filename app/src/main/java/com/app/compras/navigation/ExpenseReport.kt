@@ -33,6 +33,28 @@ internal fun periodDates(day: LocalDate, period: String): Pair<LocalDate,LocalDa
     return start to end
 }
 
+private fun budgetKey(period: String,start: LocalDate) = "$period/$start"
+
+/**
+ * Budget in force for the period that begins on [start]. Daily limits apply to one date. The others continue until
+ * a later period changes them. Keys without a date come from earlier versions and cover every period before the first dated one.
+ */
+internal fun budgetFor(budgets: List<Budget>,period: String,start: LocalDate): Budget? {
+    val key = budgetKey(period,start)
+    if (period == "Diario") return budgets.firstOrNull { it.period == key }
+    return budgets.filter { it.period.startsWith("$period/") && it.period <= key }.maxByOrNull { it.period }
+        ?: budgets.firstOrNull { it.period == period }
+}
+
+/** Rows to save so that a new limit for one period leaves earlier periods, and later ones when correcting the past, as they were. */
+internal fun budgetChanges(budgets: List<Budget>,period: String,start: LocalDate,cents: Long,today: LocalDate = today()): List<Budget> {
+    val changed = Budget(budgetKey(period,start),cents)
+    val next = periodDates(start,period).second
+    if (period == "Diario" || next > today) return listOf(changed)
+    val following = budgetFor(budgets,period,next) ?: return listOf(changed)
+    return listOf(changed,Budget(budgetKey(period,next),following.cents))
+}
+
 internal data class DayTotal(val date: LocalDate,val income: Long,val spent: Long)
 
 internal fun dailyTotals(start: LocalDate,end: LocalDate,purchases: List<Receipt>,entries: List<Movement>): List<DayTotal> {

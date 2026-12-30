@@ -170,8 +170,7 @@ fun Expenses(alertsEnabled: Boolean, onBudgetAlerts: (Boolean) -> Unit, status: 
     val report = dailyTotals(start,end,purchases,entries)
     val spent = report.sumOf { it.spent }
     val income = report.sumOf { it.income }
-    val key = if (period == "Diario") "Diario/$start" else period
-    val budget = budgets.firstOrNull { it.period == key }
+    val budget = budgetFor(budgets,period,start)
     Page {
         Text("Gastos",style = MaterialTheme.typography.headlineMedium)
         ExpenseQuestions(history, movements)
@@ -196,11 +195,12 @@ fun Expenses(alertsEnabled: Boolean, onBudgetAlerts: (Boolean) -> Unit, status: 
         if (budget != null) Text("Presupuesto: " + money(budget.cents) + " · Disponible: " + money(budget.cents - spent))
         if (editing) {
             Field("Presupuesto (MXN)",limit) { limit = it }
+            if (period != "Diario") Text("Se aplicará desde este periodo. Los anteriores conservan su presupuesto.")
             Button(onClick = {
                 val cents = amount(limit)
                 if (cents == null) error = "Escribe un importe válido."
                 else scope.launch {
-                    try { dao.budget(Budget(key,cents)); editing = false; error = "" }
+                    try { dao.saveBudgets(budgetChanges(budgets,period,start,cents)); editing = false; error = "" }
                     catch (e: Exception) { error = "No se pudo guardar el presupuesto." }
                 }
             }) { Text("Guardar presupuesto") }

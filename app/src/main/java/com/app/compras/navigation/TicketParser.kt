@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 data class ScanDraft(val raw: String,val hash: String,val store: String,val date: String,val total: String,val lines: List<PurchaseLine>)
 
-private val currency = """\d{1,9}(?:[.,]\d{2})?"""
+private val currency = """(?:[1-9]\d{0,2}(?:,\d{3}){1,2}(?:\.\d{2})?|\d{1,9}(?:[.,]\d{2})?)"""
 private val totalLine = Regex("""(?i)^\s*(?:gran\s+)?total(?:\s+(?:a pagar|llevar\s+c/\s*iva|c/\s*iva|mxn|m\.n\.))?\s*[:$ ]*($currency)\s*$""")
 private val itemLine = Regex("""^(.+?)\s+[$ ]*($currency)$""")
 private val quantityLine = Regex("""^(\d+(?:[.,]\d{1,3})?)\s*[xX@]\s*(.+?)\s+[$ ]*($currency)$""")
