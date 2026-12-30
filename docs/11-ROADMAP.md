@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Fase activa: **2 — Compras**, iniciada el 2026-11-28. La fase 1 dejó la siguiente base. Base implementada, APK generado, 9 pruebas aprobadas y Lint sin errores; validación física pendiente. Ver [implementación y validación](15-FASE-01.md). El avance de fase no cierra automáticamente los pendientes de corpus y cobertura externa de fase 0.
+Fase activa: **3 — Digitalización**, iniciada el 2026-11-28. La fase 1 dejó la siguiente base. Base implementada, APK generado, 9 pruebas aprobadas y Lint sin errores; validación física pendiente. Ver [implementación y validación](15-FASE-01.md). El avance de fase no cierra automáticamente los pendientes de corpus y cobertura externa de fase 0.
 
 ### Checklist de fase 1
 
@@ -38,11 +38,21 @@ Actualización: 2026-11-27. Estado global: **en curso**, no cerrada.
 
 1. **Base implementada:** fundamentos Android, Git, dependencias, navegación, tutorial, preferencias y Room; revisión física pendiente.
 2. **En curso:** registro manual con sugerencias de comercios y productos usados, historial con edición y eliminación, y presupuestos semanal, quincenal y mensual. Revisión manual de la versión anterior aprobada por el usuario. Añadidos categorías de producto, tipo y sucursal de comercio, precios de compras por establecimiento y desglose del gasto por categoría y establecimiento con consulta anual.
-3. Digitalización: captura, OCR, intérprete y revisión.
-4. Listas y comparación: importación de listas, normalización y estimados; MVP local.
-5. Inteligencia: integraciones autorizadas, recomendaciones y voz.
+3. Digitalización: captura mediante la cámara del sistema, importación, OCR local, revisión y aviso de duplicados. Pendientes la prueba en teléfono y la medición sobre tickets reales.
+4. Listas y comparación implementadas en local. La pestaña Listas permite crear listas, revisar artículos importados de fotos, editar cantidades, marcar compras y consultar el subtotal con cobertura. Precios compara presentaciones explícitas del mismo producto por kg, litro o pieza e identifica la fuente y fecha. En Compras_API36 se verificó la importación de una imagen de prueba con dos artículos, la corrección de cantidad y que el marcado persiste al reabrir la lista y recrear la pantalla. Pendiente la validación en teléfono físico con una fotografía real.
+5. Inteligencia, en curso. En Listas se sugieren hasta cinco productos comprados en al menos dos compras distintas de los últimos 90 días. Se muestra su frecuencia y última fecha, y el usuario confirma las cantidades en el borrador. Listas permite comparar el total de todos los artículos por sucursal, con subtotales y productos faltantes cuando la cobertura es parcial. También se agrupan los artículos pendientes por la sucursal con el menor precio histórico reciente para la misma presentación, indicando fecha, fuente, empates y cobertura por artículo. El botón Dictar artículos abre el reconocimiento de voz de Android en español y añade el texto al borrador para su revisión. En Android 12 o posterior se usa el reconocimiento local cuando está disponible, con permiso de micrófono. Si falla, el usuario puede elegir el servicio del teléfono con su idioma y conectividad configurados. Gastos muestra avisos dentro de la aplicación al consumir el 80 %, alcanzar el límite o superar el presupuesto configurado del periodo. La preferencia de alertas se conserva en el dispositivo. En Gastos se pueden escribir o dictar consultas de gasto de hoy, ayer y del periodo actual o anterior (semana, quincena, mes o año). Pendientes la prueba con micrófono físico, otros comandos de voz, las integraciones autorizadas y otras recomendaciones.
 6. Validación: rendimiento, accesibilidad, usuarios y entrega.
 
 Las 16 semanas del PDF son orientativas, no un compromiso de fechas. La fase 0 no incluye un APK ni la configuración inicial de Gradle.
+
+
+
+
+
+
+
+
+
+
 
 

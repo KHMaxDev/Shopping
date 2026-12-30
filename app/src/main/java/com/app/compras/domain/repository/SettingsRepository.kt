@@ -7,5 +7,6 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val settings: Flow<UserSettings>
     suspend fun completeTutorial()
+    suspend fun setBudgetAlerts(enabled: Boolean)
     suspend fun setTypography(scale: Float, font: FontChoice)
 }
