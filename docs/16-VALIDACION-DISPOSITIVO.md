@@ -1,6 +1,6 @@
 # Validación de pendientes de fase 1
 
-Actualización: 2026-11-28. Estado: infraestructura preparada y compilada; ejecución instrumentada pendiente.
+Actualización: 2026-12-30. `validation-device/instrumentation.txt` registra siete pruebas instrumentadas aprobadas en el emulador, anteriores a la reorganización del 2026-12-30: hay que repetirlas. Siguen pendientes TalkBack, arranque y teléfono físico. Lo que sigue es el registro del 2026-11-28.
 
 ## Análisis de la infraestructura
 

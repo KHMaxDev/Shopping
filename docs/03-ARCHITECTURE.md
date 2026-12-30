@@ -17,7 +17,18 @@ flowchart TD
   EXT[Adaptadores externos futuros] -.-> RE
 ```
 
-Organización futura: `core`, `domain/model`, `domain/repository`, `domain/usecase`, `data/local`, `data/repository`, `feature/{onboarding,dashboard,purchases,receipts,products,stores,comparison,shoppinglist,statistics,budget,settings}`, `services/ocr`, `navigation`, `di`.
+Organización actual (2026-12-30):
+
+| Paquete | Contenido |
+|---|---|
+| `core/designsystem`, `core/speech` | Tema, componentes comunes (`Page`, `LazyPage`, campos) y dictado |
+| `domain/shopping` | Reglas sin interfaz: importes, periodos, presupuestos, lector de tickets, listas y comparación |
+| `domain/repository` | Interfaces `ShoppingRepository`, `ProfileRepository` y `SettingsRepository` |
+| `data/local`, `data/repository` | Room, DataStore y las implementaciones |
+| `feature/{purchases,scan,expenses,prices,lists,settings,onboarding}` | Pantallas y ViewModels por función |
+| `navigation`, `di` | Rutas e inyección Hilt |
+
+Las pantallas no acceden a los DAO. Las compras se leen una vez en `PurchasesViewModel`, compartido por formulario, precios, gastos y listas. Las escrituras corren en el ViewModel y avisan si se guardaron. Excepción aceptada: el dominio usa las entidades de Room (`Purchase`, `Budget`…) en lugar de duplicarlas.
 
 La confirmación de una compra escribe cabecera, partidas y observaciones de precio en una transacción. Doble toque no duplica escrituras. La edición y eliminación invalidan las observaciones vinculadas y refrescan consultas reactivas. Las imágenes no se almacenan como BLOB: archivo privado con referencia; limpieza posterior a transacción y recuperación de huérfanos.
 

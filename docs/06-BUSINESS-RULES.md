@@ -11,5 +11,7 @@ Decisiones operativas propuestas:
 - Mostrar último precio válido observado de cada sucursal; el historial completo queda consultable. Siempre mostrar fecha y origen, incluso si es de hoy.
 - Antigüedad inicial: <24 h reciente; de 24 a <96 h referencia reciente; de 96 a <=168 h por verificar; >168 h antiguo. Son etiquetas, nunca garantías de disponibilidad. Futuros timestamps no se admiten como observación válida. Umbrales pendientes de validación por categoría.
 - Presupuesto semanal lunes-domingo; quincenal días 1-15 y 16-fin de mes; mensual mes calendario, intervalos [inicio, fin). Fechas locales con zona America/Cancun como valor inicial editable. Disponible = límite - gastos confirmados; puede ser negativo.
+- Un presupuesto semanal, quincenal, mensual o anual rige desde el periodo en que se guarda hasta que otro lo cambie. Modificarlo no altera periodos anteriores, y corregir un periodo pasado no altera los siguientes. El diario vale solo para su fecha. Los guardados sin fecha por versiones anteriores siguen vigentes hasta el primer cambio.
+- Importes: la coma con tres cifras separa miles (`1,234.50`); con una o dos cifras es decimal (`12,50`).
 - Posible duplicado: mismo hash o coincidencia de tienda, fecha y total; es advertencia, no rechazo definitivo. El usuario puede confirmar compra distinta.
 - Marcar una lista como comprada no crea gasto automáticamente. Estimado usa cantidades y precios comparables conocidos; mostrar cobertura N/M y subtotal conocido cuando falten precios, nunca tratar faltantes como cero.

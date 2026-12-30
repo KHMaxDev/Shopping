@@ -17,6 +17,12 @@ Todas son decisiones de trabajo propuestas en fase 0 (2026-11-27), no aprobacion
 
 Pendientes adicionales: applicationId definitivo, dispositivo de referencia, política de retención de fotos, umbrales por categoría, dataset real, prueba de manuscritos y fechas del cronograma.
 
+## Decisiones del 2026-12-30
+
+- Los presupuestos se guardan por periodo con herencia hacia adelante, sin cambiar el esquema de Room: la clave pasa de `Mensual` a `Mensual/2026-12-01`. Elección de implementación, por confirmar por el responsable de producto.
+- Tres ViewModels para compras, gastos y listas, creados en `MainActivity`; así no se añade la dependencia `hilt-navigation-compose`.
+- Las categorías, tipos de comercio y claves de periodo siguen en el código porque se guardan como datos. Los demás textos de la interfaz están en `strings.xml`.
+
 ## Decisiones de implementación de fase 1
 
 - Se inicia fase 1 por petición del usuario manteniendo los pendientes documentales de fase 0.

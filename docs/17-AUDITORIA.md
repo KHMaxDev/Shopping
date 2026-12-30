@@ -42,3 +42,30 @@ La base funciona y el alcance está bien documentado. Antes de seguir construyen
 Copiadas en `.claude/skills/` y `.agents/skills/` desde `github.com/android/skills` (commit `c3391a1`, Apache 2.0): testing-setup, jetpack-compose-performance, adaptive, edge-to-edge, r8-analyzer, bitmap-memory-analyzer, android-permissions-security, android-intent-security, play-policy-insights.
 
 No se ejecutó ninguno de sus scripts. `r8-analyzer` pide instalar `protobuf` y `play-policy-insights` incluye un script que consulta Play Store.
+
+## Seguimiento — 2026-12-30
+
+| # | Estado | Resultado |
+|---|---|---|
+| 1 | Parcial | Todo tiene commit y las fotos quedaron fuera de Git. **Falta el remoto privado.** |
+| 2 | Hecho | Lee miles en total, partidas y campos escritos. |
+| 3 | Hecho | Las migraciones v1 a v5 → v6 conservan los datos. |
+| 4 | Hecho | Presupuesto por periodo; ver la regla en 06. |
+| 5 | Hecho | El borrador solo se limpia si se guardó. |
+| 6 | Hecho | La foto se borra al salir y se limpian las abandonadas. |
+| 7 | Hecho | Repositorio, tres ViewModels y una carpeta por función. |
+| 8 | Hecho | Textos en `strings.xml`, salvo valores que se guardan como datos. |
+| 9 | Hecho en Precios y Gastos | Ver la medición. Sin consultas por periodo: leer 1,000 compras tardó menos de 160 ms. |
+| 10 | Configurado, sin compilar | R8 y firma opcional. Falta generar y probar la variante. |
+| 11 | Hecho | README, 03, 06, 11, 13, 14 y 16. |
+
+**Medición con 1,000 compras y 10,000 partidas** (simulador en PC, sirve para comparar, no representa un teléfono):
+
+| Pantalla | Antes | Después |
+|---|---|---|
+| Precios, elementos dibujados | 25,005 | 17 |
+| Precios, abrir | 3.8 s | 0.4 s |
+| Precios, escribir en el buscador | 2.1 s | 0.3 s |
+| Gastos, vista anual | 2.0 s | 0.4 s |
+
+**Verificación:** 48 pruebas locales aprobadas, 17 nuevas. Se compilaron con las mismas versiones de librerías, pero fuera de Gradle. Falta ejecutar Gradle, Lint, la variante con R8 y las pruebas en emulador.
