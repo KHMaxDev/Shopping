@@ -5,25 +5,25 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.domain.model.*
-import com.app.compras.feature.onboarding.TutorialScreen
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.compras.feature.expenses.*
 import com.app.compras.feature.lists.*
+import com.app.compras.feature.onboarding.TutorialScreen
 import com.app.compras.feature.prices.PriceHistory
 import com.app.compras.feature.purchases.*
 import com.app.compras.feature.scan.ScanTicket
@@ -145,9 +145,9 @@ private fun MainNavigation(purchases: PurchasesViewModel, expenses: ExpensesView
             composable("home") {
                 Page {
                     Text(if (state.profile.displayName.isBlank()) stringResource(R.string.home_title) else stringResource(R.string.home_greeting, state.profile.displayName), style = MaterialTheme.typography.headlineMedium)
-                    Button(onClick = { navigate("purchase") }) { Text("Registrar compra") }
-                    OutlinedButton(onClick = { navigate("scan") }) { Text("Escanear ticket") }
-                    OutlinedButton(onClick = { navigate("expenses") }) { Text("Ver historial y presupuesto") }
+                    Button(onClick = { navigate("purchase") }) { Text(stringResource(R.string.registrar_compra)) }
+                    OutlinedButton(onClick = { navigate("scan") }) { Text(stringResource(R.string.escanear_ticket)) }
+                    OutlinedButton(onClick = { navigate("expenses") }) { Text(stringResource(R.string.ver_historial_y_presupuesto)) }
                     TextButton(onClick = { navigate("profile") }) { Text(stringResource(R.string.configure_profile)) }
                 }
             }

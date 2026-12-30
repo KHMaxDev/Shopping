@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import com.app.compras.core.designsystem.ComprasTheme
 import com.app.compras.domain.model.*
+import com.app.compras.feature.expenses.*
 import com.app.compras.feature.settings.*
 import com.app.compras.navigation.ComprasApp
 import org.junit.Rule
@@ -85,10 +86,10 @@ class NavigationTest {
 
     @Test fun budgetAlertsRespectCentBoundariesAndCanBeMuted() {
         val limit = 10001L
-        org.junit.Assert.assertNull(com.app.compras.feature.expenses.budgetAlert(limit,8000))
-        org.junit.Assert.assertTrue(com.app.compras.feature.expenses.budgetAlert(limit,8001)!!.contains("80 %"))
-        org.junit.Assert.assertNull(com.app.compras.feature.expenses.budgetAlert(0,0))
-        org.junit.Assert.assertTrue(com.app.compras.feature.expenses.budgetAlert(0,1)!!.contains("Superaste"))
+        org.junit.Assert.assertNull(budgetLevel(limit,8000))
+        org.junit.Assert.assertEquals(BudgetLevel.NEAR,budgetLevel(limit,8001))
+        org.junit.Assert.assertNull(budgetLevel(0,0))
+        org.junit.Assert.assertEquals(BudgetLevel.EXCEEDED,budgetLevel(0,1))
         compose.setContent {
             var enabled by remember { mutableStateOf(true) }
             androidx.compose.foundation.layout.Column {
@@ -226,13 +227,20 @@ class NavigationTest {
             compose.onNodeWithText("Precio unitario (MXN)").performScrollTo().performTextInput("12.50")
             compose.onNodeWithText("Añadir producto").performScrollTo().performClick()
             compose.onNodeWithText("Guardar compra").performScrollTo().performClick()
+            val list = compose.onNode(hasScrollToNodeAction())
             val saved = compose.onNodeWithText(" · Mercado · ", substring = true)
+            compose.waitUntil(10000) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() &&
+                    runCatching { list.performScrollToNode(hasText(" · Mercado · ", substring = true)) }.isSuccess
+            }
             try {
                 compose.waitUntil(10000) {
                     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                     compose.onAllNodesWithText(" · Mercado · ", substring = true).fetchSemanticsNodes().isNotEmpty()
                 }
             } catch (e: Throwable) { throw AssertionError(compose.onRoot().printToString(), e) }
+            list.performScrollToIndex(0)
             compose.onNodeWithText("Añadir ingreso").performScrollTo().performClick()
             compose.onNodeWithText("Importe (MXN)").performScrollTo().performTextInput("50")
             compose.onNodeWithText("Guardar").performScrollTo().performClick()
@@ -240,9 +248,12 @@ class NavigationTest {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                 compose.onAllNodesWithText("Recibiste " + '$' + "50.00", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
+            list.performScrollToIndex(0)
             compose.onNodeWithText("Periodo · Día", substring = true).performScrollTo().performClick()
             compose.onNodeWithText("Semana").performClick()
+            list.performScrollToNode(hasText("Resumen por día"))
             compose.onNodeWithText("Resumen por día").performScrollTo().assertIsDisplayed()
+            list.performScrollToNode(hasText(" · Mercado · ", substring = true))
             saved.performScrollTo().performClick()
             compose.onNodeWithText("Arroz · ", substring = true).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Inicio",useUnmergedTree = true).performClick()
@@ -272,6 +283,24 @@ class NavigationTest {
             val receipt = saved().single()
             org.junit.Assert.assertEquals("sample-hash",receipt.purchase.ticketHash)
             org.junit.Assert.assertEquals(1250L,receipt.purchase.cents)
+        } finally { db.close() }
+    }
+
+    @Test fun longPriceHistoryOnlyComposesVisibleRows() {
+        val date = com.app.compras.domain.shopping.today().toString()
+        kotlinx.coroutines.runBlocking {
+            repeat(60) { p -> db.shoppingDao().save(com.app.compras.data.local.Purchase("p$p","Tienda $p",date,5000),
+                List(5) { com.app.compras.data.local.PurchaseLine("p$p",it,"Producto $it 500 g","1",1000) }) }
+        }
+        try {
+            compose.setContent { ComprasTheme { com.app.compras.feature.prices.PriceHistory(models.purchases) } }
+            compose.waitUntil(10000) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                compose.onAllNodesWithText("Comparar ", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            org.junit.Assert.assertTrue(compose.onAllNodes(isRoot().not()).fetchSemanticsNodes().size < 60)
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Historial de precios"))
+            compose.onNodeWithText("Historial de precios").assertIsDisplayed()
         } finally { db.close() }
     }
 

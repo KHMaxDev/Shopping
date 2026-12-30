@@ -1,7 +1,5 @@
 package com.app.compras.feature.lists
 
-import com.app.compras.feature.purchases.PurchasesViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,11 +10,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.core.speech.SpeechInputButton
 import com.app.compras.data.local.*
 import com.app.compras.domain.shopping.*
+import com.app.compras.feature.purchases.PurchasesViewModel
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -28,26 +31,27 @@ import kotlinx.coroutines.*
 private fun id() = UUID.randomUUID().toString()
 @Composable
 internal fun ShoppingLists(model: ListsViewModel, purchases: PurchasesViewModel) {
+    val res = LocalResources.current
     val lists by model.lists.collectAsStateWithLifecycle()
     var error by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     val current = lists.find { it.id == selected }
     Page {
-        Text("Listas de compras", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.listas_de_compras), style = MaterialTheme.typography.headlineMedium)
         if (current == null) {
-            OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Nombre de la lista") })
+            OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.nombre_de_la_lista)) })
             Button(enabled = name.isNotBlank(), onClick = {
                 val list = ShoppingList(id(), name.trim())
                 model.create(list) { saved ->
-                    if (saved) { name = ""; error = ""; selected = list.id } else error = "No se pudo crear la lista."
+                    if (saved) { name = ""; error = ""; selected = list.id } else error = res.getString(R.string.no_se_pudo_crear_la_lista)
                 }
-            }) { Text("Crear lista") }
+            }) { Text(stringResource(R.string.crear_lista)) }
             if (error.isNotEmpty()) Text(error,color = MaterialTheme.colorScheme.error)
             lists.forEach { TextButton(onClick = { selected = it.id }) { Text(it.name) } }
         } else key(current.id) {
             Text(current.name, style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { selected = "" }) { Text("Ver todas las listas") }
+            TextButton(onClick = { selected = "" }) { Text(stringResource(R.string.ver_todas_las_listas)) }
             ListContents(current.id, model, purchases)
         }
     }
@@ -57,6 +61,7 @@ internal fun ShoppingLists(model: ListsViewModel, purchases: PurchasesViewModel)
 private fun ListContents(listId: String, model: ListsViewModel, purchases: PurchasesViewModel) {
     val entries by remember(model,listId) { model.entries(listId) }.collectAsStateWithLifecycle(emptyList())
     val receipts by purchases.receipts.collectAsStateWithLifecycle()
+    val res = LocalResources.current
     var busy by remember { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -76,29 +81,29 @@ private fun ListContents(listId: String, model: ListsViewModel, purchases: Purch
             draft = listOf(draft,text).filter(String::isNotBlank).joinToString("\n")
             error = ""
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { error = "No se pudo leer la foto. Puedes escribir los artículos." }
+        catch (e: Exception) { error = res.getString(R.string.no_se_pudo_leer_la_foto) }
         source = ""
     }
     val date = today()
     val estimates = remember(entries,receipts,date) { estimateEntries(entries,receipts,date) }
     if (entries.isNotEmpty()) {
         val complete = estimates.size == entries.size
-        if (estimates.isEmpty()) Text("Aún no hay precios para esta lista.")
-        else Text((if (complete) "Costo estimado" else "Subtotal conocido") + " · " + money(estimates.sum()))
-        Text("Precio conocido para ${estimates.size} de ${entries.size} artículos · Última compra de la misma presentación")
+        if (estimates.isEmpty()) Text(stringResource(R.string.aun_no_hay_precios_para_esta))
+        else Text(if (complete) stringResource(R.string.costo_estimado,money(estimates.sum())) else stringResource(R.string.subtotal_conocido,money(estimates.sum())))
+        Text(stringResource(R.string.precio_conocido_para_de_articulos_ultima,estimates.size,entries.size))
     }
     if (entries.isNotEmpty()) CompareBasket(entries, receipts, date)
     if (entries.any { !it.bought }) StoreSuggestions(entries, receipts, date)
     entries.forEach { entry ->
         Row(Modifier.toggleable(entry.bought, role = Role.Checkbox) { bought ->
-            model.mark(entry.id,bought) { saved -> error = if (saved) "" else "No se pudo actualizar el artículo." }
+            model.mark(entry.id,bought) { saved -> error = if (saved) "" else res.getString(R.string.no_se_pudo_actualizar_el_articulo) }
         }) {
             Checkbox(entry.bought,null)
             Text("${entry.quantity} × ${entry.product}")
         }
-        TextButton(enabled = source.isEmpty(),onClick = { editing = entry.id; draft = "${entry.quantity} x ${entry.product}"; error = "" }) { Text("Editar ${entry.product}") }
+        TextButton(enabled = source.isEmpty(),onClick = { editing = entry.id; draft = "${entry.quantity} x ${entry.product}"; error = "" }) { Text(stringResource(R.string.editar_2,entry.product)) }
     }
-    if (editing == null) OutlinedButton(enabled = source.isEmpty(),onClick = { gallery.launch("image/*") }) { Text("Importar foto de lista") }
+    if (editing == null) OutlinedButton(enabled = source.isEmpty(),onClick = { gallery.launch("image/*") }) { Text(stringResource(R.string.importar_foto_de_lista)) }
     if (editing == null && source.isEmpty()) {
         DictateListButton(onText = { rows ->
             draft = listOf(draft.trimEnd(), rows).filter { it.isNotBlank() }.joinToString("\n")
@@ -106,30 +111,30 @@ private fun ListContents(listId: String, model: ListsViewModel, purchases: Purch
         }, onError = { error = it })
         var showFrequent by rememberSaveable { mutableStateOf(false) }
         TextButton(onClick = { showFrequent = !showFrequent }) {
-            Text(if (showFrequent) "Ocultar sugerencias" else "Ver productos frecuentes")
+            Text(if (showFrequent) stringResource(R.string.ocultar_sugerencias) else stringResource(R.string.ver_productos_frecuentes))
         }
         if (showFrequent) {
             val suggestions = remember(entries,receipts,date) { frequentProducts(entries,receipts,date) }
-            if (suggestions.isEmpty()) Text("Aparecerán aquí los productos que falten en tu lista y que hayas comprado al menos dos veces en los últimos 90 días.")
+            if (suggestions.isEmpty()) Text(stringResource(R.string.apareceran_aqui_los_productos_que_falten))
             suggestions.forEach { product ->
                 val inDraft = draft.lineSequence().filter { it.isNotBlank() }
                     .any { parseListRow(it)?.first.equals(product.name, ignoreCase = true) }
                 TextButton(enabled = !inDraft, onClick = {
                     draft = listOf(draft.trimEnd(), "1 x ${product.name}").filter { it.isNotBlank() }.joinToString("\n")
                     error = ""
-                }) { Text(if (inDraft) "${product.name} · En borrador" else "Añadir ${product.name} al borrador") }
-                Text("${product.purchases} compras en los últimos 90 días · Última compra: ${product.lastDate}")
+                }) { Text(if (inDraft) stringResource(R.string.en_borrador,product.name) else stringResource(R.string.anadir_al_borrador,product.name)) }
+                Text(stringResource(R.string.compras_en_los_ultimos_90_dias,product.purchases,product.lastDate))
             }
         }
     }
-    if (source.isNotEmpty()) Text("Leyendo foto…")
-    OutlinedTextField(draft,{ draft = it; error = "" }, label = { Text("Cantidad y producto") }, supportingText = { Text("Un artículo por línea. Ejemplo: 2 x Arroz 1 kg") })
+    if (source.isNotEmpty()) Text(stringResource(R.string.leyendo_foto))
+    OutlinedTextField(draft,{ draft = it; error = "" }, label = { Text(stringResource(R.string.cantidad_y_producto)) }, supportingText = { Text(stringResource(R.string.un_articulo_por_linea_ejemplo_2)) })
     if (error.isNotEmpty()) Text(error)
     Button(enabled = !busy && draft.isNotBlank() && source.isEmpty(), onClick = {
         val rows = draft.lines().filter(String::isNotBlank).map(::parseListRow)
         val target = editing
         if (rows.any { it == null } || (target != null && rows.size != 1)) {
-            error = "Revisa el nombre y la cantidad de cada artículo."
+            error = res.getString(R.string.revisa_el_nombre_y_la_cantidad)
         } else {
             val values = rows.filterNotNull()
             val submitted = draft
@@ -140,19 +145,20 @@ private fun ListContents(listId: String, model: ListsViewModel, purchases: Purch
                     // Text added while saving stays in the draft.
                     draft = draft.removePrefix(submitted).trimStart()
                     editing = null; error = ""
-                } else error = "No se pudieron guardar los artículos. El borrador sigue aquí."
+                } else error = res.getString(R.string.no_se_pudieron_guardar_los_articulos)
             }
             if (target == null) model.add(values.map { (product, qty) -> ListEntry(id(),listId,product,qty) },result)
             else model.edit(target,values.single().first,values.single().second,result)
         }
-    }) { Text(if (editing == null) "Agregar artículos" else "Guardar corrección") }
-    if (editing != null) TextButton(onClick = { editing = null; draft = ""; error = "" }) { Text("Cancelar edición") }
+    }) { Text(if (editing == null) stringResource(R.string.agregar_articulos) else stringResource(R.string.guardar_correccion)) }
+    if (editing != null) TextButton(onClick = { editing = null; draft = ""; error = "" }) { Text(stringResource(R.string.cancelar_edicion)) }
 }
 
 @Composable
 internal fun DictateListButton(onText: (String) -> Unit, onError: (String) -> Unit) {
-    SpeechInputButton("Dictar artículos", "Por ejemplo: dos panes, siguiente artículo, tres manzanas", { transcript ->
+    val res = LocalResources.current
+    SpeechInputButton(stringResource(R.string.dictar_articulos), stringResource(R.string.por_ejemplo_dos_panes_siguiente_articulo), { transcript ->
         val rows = dictatedRows(transcript)
-        if (rows.isNotBlank()) onText(rows) else onError("No se entendió el dictado. Intenta otra vez.")
+        if (rows.isNotBlank()) onText(rows) else onError(res.getString(R.string.no_se_entendio_el_dictado_intenta))
     }, onError)
 }

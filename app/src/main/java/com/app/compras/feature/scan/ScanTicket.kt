@@ -7,7 +7,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
+import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.domain.shopping.*
 import com.app.compras.feature.purchases.*
@@ -27,6 +30,7 @@ internal fun removeStaleTicketPhotos(directory: File,keep: String,before: Long) 
 @Composable
 internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () -> Unit,done: () -> Unit) {
     val context = LocalContext.current
+    val res = LocalResources.current
     val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
     var region by rememberSaveable { mutableStateOf("Completa") }
     var source by rememberSaveable { mutableStateOf("") }
@@ -40,7 +44,7 @@ internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () 
             error = ""
             source = FileProvider.getUriForFile(context,context.packageName + ".ticketimages",photo).toString()
         } else {
-            if (ok) error = "La cámara no entregó la foto. Vuelve a tomarla o importa una imagen."
+            if (ok) error = res.getString(R.string.la_camara_no_entrego_la_foto)
             photo?.delete()
             cameraPath = ""
         }
@@ -82,7 +86,7 @@ internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () 
             hash = result.second
             raw = result.first
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { error = "No se pudo leer el ticket. Prueba con una foto nítida y completa." }
+        catch (e: Exception) { error = res.getString(R.string.no_se_pudo_leer_el_ticket) }
         if (cameraPath.isNotEmpty()) { File(cameraPath).delete(); cameraPath = "" }
         source = ""
     }
@@ -90,22 +94,22 @@ internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () 
         val scan = remember(raw,hash) { parseTicket(raw,hash) }
         PurchaseForm(purchases,scan = scan,home = home,back = back,done = done)
     } else Page {
-        Text("Escanear ticket",style = MaterialTheme.typography.headlineMedium)
-        if (source.isNotEmpty()) Text("Leyendo ticket…")
+        Text(stringResource(R.string.escanear_ticket),style = MaterialTheme.typography.headlineMedium)
+        if (source.isNotEmpty()) Text(stringResource(R.string.leyendo_ticket))
         else {
-            SelectValue("Zona de la foto",region,listOf("Completa","Ticket izquierdo","Ticket derecho")) { region = it }
+            SelectValue(stringResource(R.string.zona_de_la_foto),region,listOf("Completa","Ticket izquierdo","Ticket derecho")) { region = it }
             Button(onClick = {
                 try {
                     val directory = File(context.cacheDir,"ticket-camera").apply { mkdirs() }
                     val file = File.createTempFile("foto-", ".jpg",directory)
                     cameraPath = file.absolutePath
                     camera.launch(FileProvider.getUriForFile(context,context.packageName + ".ticketimages",file))
-                } catch (e: Exception) { error = "No se pudo abrir la cámara. Puedes importar una foto." }
-            }) { Text("Tomar foto") }
-            OutlinedButton(onClick = { gallery.launch("image/*") }) { Text("Importar foto") }
+                } catch (e: Exception) { error = res.getString(R.string.no_se_pudo_abrir_la_camara) }
+            }) { Text(stringResource(R.string.tomar_foto)) }
+            OutlinedButton(onClick = { gallery.launch("image/*") }) { Text(stringResource(R.string.importar_foto)) }
         }
         if (error.isNotEmpty()) Text(error)
-        TextButton(onClick = back) { Text("Volver") }
+        TextButton(onClick = back) { Text(stringResource(R.string.volver)) }
     }
 }
 

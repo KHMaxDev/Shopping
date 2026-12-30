@@ -1,11 +1,14 @@
 package com.app.compras.feature.purchases
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.data.local.*
 import com.app.compras.domain.shopping.*
@@ -27,6 +30,7 @@ private fun Suggestions(names: List<String>, query: String, select: (String) -> 
 
 @Composable
 fun PurchaseForm(purchases: PurchasesViewModel, existing: Receipt? = null, scan: ScanDraft? = null, home: () -> Unit, back: () -> Unit, done: () -> Unit) {
+    val res = LocalResources.current
     val receipts by purchases.receipts.collectAsStateWithLifecycle()
     val knownStores = remember(receipts) { receipts.map { it.purchase.store }.distinct() }
     val knownProducts = remember(receipts) { receipts.flatMap { receipt -> receipt.lines.map { it.product } }.distinct() }
@@ -54,7 +58,7 @@ fun PurchaseForm(purchases: PurchasesViewModel, existing: Receipt? = null, scan:
         val purchase = Purchase(id, store.trim(), date, requireNotNull(total), branch.trim(), storeType, existing?.purchase?.ticketHash ?: scan?.hash)
         val lines = rows.mapIndexed { index, r -> PurchaseLine(id,index,r[0],r[1],r[2].toLong(),r[3]) }
         val result = { saved: Boolean ->
-            if (saved) done() else { error = "No se pudo guardar la compra."; busy = false }
+            if (saved) done() else { error = res.getString(R.string.no_se_pudo_guardar_la_compra); busy = false }
         }
         if (existing == null) purchases.add(purchase,lines,result) else purchases.replace(purchase,lines,result)
     }
@@ -64,78 +68,78 @@ fun PurchaseForm(purchases: PurchasesViewModel, existing: Receipt? = null, scan:
     val dirty = scan != null || store != existing?.purchase?.store.orEmpty() || date != (existing?.purchase?.date ?: today().toString()) ||
         branch != existing?.purchase?.branch.orEmpty() || storeType != (existing?.purchase?.storeType ?: unclassified) || draft != originalRows || product.isNotEmpty() || price.isNotEmpty() || qty != "1" || manual != originalManual
     androidx.activity.compose.BackHandler(enabled = dirty || busy) { if (!busy) leave = "back" }
-    if (leave.isNotEmpty()) AlertDialog(onDismissRequest = { leave = "" }, title = { Text("¿Descartar los cambios?") },
-        confirmButton = { TextButton(onClick = { if (leave == "home") home() else back() }) { Text("Descartar") } },
-        dismissButton = { TextButton(onClick = { leave = "" }) { Text("Seguir editando") } })
+    if (leave.isNotEmpty()) AlertDialog(onDismissRequest = { leave = "" }, title = { Text(stringResource(R.string.descartar_los_cambios)) },
+        confirmButton = { TextButton(onClick = { if (leave == "home") home() else back() }) { Text(stringResource(R.string.descartar)) } },
+        dismissButton = { TextButton(onClick = { leave = "" }) { Text(stringResource(R.string.keep_editing)) } })
     Page {
-        TextButton(enabled = !busy, onClick = { if (dirty) leave = "home" else home() }) { Text("Inicio") }
-        Text(if (scan != null) "Revisar ticket" else if (existing == null) "Registrar compra" else "Editar compra", style = MaterialTheme.typography.headlineMedium)
+        TextButton(enabled = !busy, onClick = { if (dirty) leave = "home" else home() }) { Text(stringResource(R.string.home)) }
+        Text(if (scan != null) stringResource(R.string.revisar_ticket) else if (existing == null) stringResource(R.string.registrar_compra) else stringResource(R.string.editar_compra), style = MaterialTheme.typography.headlineMedium)
         if (scan != null) {
             var showText by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { showText = !showText }) { Text(if (showText) "Ocultar texto leído" else "Ver texto leído") }
+            TextButton(onClick = { showText = !showText }) { Text(if (showText) stringResource(R.string.ocultar_texto_leido) else stringResource(R.string.ver_texto_leido)) }
             if (showText) Text(scan.raw)
-            Field("Total impreso (MXN)",printed) { printed = it }
+            Field(stringResource(R.string.total_impreso_mxn),printed) { printed = it }
         }
-        Field("Comercio o sucursal",store) { store = it }
+        Field(stringResource(R.string.comercio_o_sucursal),store) { store = it }
         Suggestions(knownStores,store) { selected ->
             store = selected
             branch = ""
             storeType = receipts.first { it.purchase.store == selected }.purchase.storeType
         }
-        Field("Sucursal (opcional)",branch) { branch = it }
+        Field(stringResource(R.string.sucursal_opcional),branch) { branch = it }
         val matchingStores = receipts.map { it.purchase }.filter { it.store.equals(store.trim(), true) }
         Suggestions(matchingStores.map { it.branch }.filter { it.isNotBlank() },branch) { selected ->
             branch = selected
             storeType = matchingStores.first { it.branch == selected }.storeType
         }
-        SelectValue("Tipo de comercio",storeType,storeTypes) { storeType = it }
-        Field("Fecha (AAAA-MM-DD)",date) { date = it }
-        Text("Productos", style = MaterialTheme.typography.titleLarge)
+        SelectValue(stringResource(R.string.tipo_de_comercio),storeType,storeTypes) { storeType = it }
+        Field(stringResource(R.string.fecha_aaaa_mm_dd),date) { date = it }
+        Text(stringResource(R.string.productos), style = MaterialTheme.typography.titleLarge)
         rows.forEachIndexed { i,r ->
             Text(r[0] + " · " + r[1] + " × " + money(r[2].toLong()) + " = " + money(subtotal(r[1],r[2].toLong())))
             if (scan != null) TextButton(onClick = {
                 product = r[0]; qty = r[1]; price = BigDecimal.valueOf(r[2].toLong(),2).toPlainString(); category = r[3]
                 draft = ArrayList(rows.filterIndexed { j,_ -> j != i }.flatten())
-            }, enabled = product.isBlank() && price.isBlank()) { Text("Corregir " + r[0]) }
-            SelectValue("Categoría de " + r[0],r[3],categories) { selected ->
+            }, enabled = product.isBlank() && price.isBlank()) { Text(stringResource(R.string.corregir,r[0])) }
+            SelectValue(stringResource(R.string.categoria_de,r[0]),r[3],categories) { selected ->
                 draft = ArrayList(draft).apply { set(i * 4 + 3, selected) }
             }
-            TextButton(onClick = { draft = ArrayList(rows.filterIndexed { j,_ -> j != i }.flatten()) }) { Text("Quitar " + r[0]) }
+            TextButton(onClick = { draft = ArrayList(rows.filterIndexed { j,_ -> j != i }.flatten()) }) { Text(stringResource(R.string.quitar,r[0])) }
         }
-        Field("Producto",product) { product = it }
+        Field(stringResource(R.string.producto),product) { product = it }
         Suggestions(knownProducts,product) { selected ->
             product = selected
             category = receipts.flatMap { it.lines }.first { it.product == selected }.category
         }
-        SelectValue("Categoría del producto",category,categories) { category = it }
-        Field("Cantidad",qty) { qty = it }
-        Field("Precio unitario (MXN)",price) { price = it }
+        SelectValue(stringResource(R.string.categoria_del_producto),category,categories) { category = it }
+        Field(stringResource(R.string.cantidad),qty) { qty = it }
+        Field(stringResource(R.string.precio_unitario_mxn),price) { price = it }
         OutlinedButton(onClick = {
             val cents = amount(price)
             val quantity = qty.trim().replace(',', '.')
             if (product.isBlank() || cents == null || runCatching { subtotal(quantity,cents) }.isFailure) {
-                error = "Escribe un producto, una cantidad positiva y un precio válido."
+                error = res.getString(R.string.escribe_un_producto_una_cantidad_positiva)
             } else {
                 draft = ArrayList(draft + listOf(product.trim(),quantity,cents.toString(),category))
                 category = unclassified; product = ""; price = ""; qty = "1"; manual = ""; error = ""
             }
-        }) { Text("Añadir producto") }
-        if (rows.isEmpty() && scan == null) Field("Total sin desglose (MXN)",manual) { manual = it }
-        Text("Total: " + (total?.let(::money) ?: "—"),style = MaterialTheme.typography.titleLarge)
+        }) { Text(stringResource(R.string.anadir_producto)) }
+        if (rows.isEmpty() && scan == null) Field(stringResource(R.string.total_sin_desglose_mxn),manual) { manual = it }
+        Text(stringResource(R.string.total,total?.let(::money) ?: "—"),style = MaterialTheme.typography.titleLarge)
         if (error.isNotEmpty()) Text(error,color = MaterialTheme.colorScheme.error)
         Button(enabled = !busy, onClick = {
             when {
-                product.isNotBlank() || price.isNotBlank() -> error = "Añade el producto pendiente antes de guardar."
-                store.isBlank() || runCatching { LocalDate.parse(date) <= today() }.getOrDefault(false) == false || total == null -> error = "Revisa el comercio, la fecha y el total."
-                scan != null && (amount(printed) == null || amount(printed) != total) -> error = "Comprueba el total impreso y las partidas. Deben coincidir."
+                product.isNotBlank() || price.isNotBlank() -> error = res.getString(R.string.anade_el_producto_pendiente_antes_de)
+                store.isBlank() || runCatching { LocalDate.parse(date) <= today() }.getOrDefault(false) == false || total == null -> error = res.getString(R.string.revisa_el_comercio_la_fecha_y)
+                scan != null && (amount(printed) == null || amount(printed) != total) -> error = res.getString(R.string.comprueba_el_total_impreso_y_las)
                 scan != null && receipts.any { it.purchase.ticketHash == scan.hash } -> duplicate = true
                 receipts.any { it.purchase.id != existing?.purchase?.id && it.purchase.store.equals(store.trim(),true) && it.purchase.branch.equals(branch.trim(),true) && it.purchase.date == date && it.purchase.cents == total } -> duplicate = true
                 else -> save()
             }
-        }) { Text("Guardar compra") }
+        }) { Text(stringResource(R.string.guardar_compra)) }
     }
-    if (duplicate) AlertDialog(onDismissRequest = { duplicate = false },title = { Text("¿Es otra compra?") },
-        text = { Text("Hay una compra que podría corresponder al mismo ticket.") },
-        confirmButton = { TextButton(onClick = { duplicate = false; save() }) { Text("Guardar otra compra") } },
-        dismissButton = { TextButton(onClick = { duplicate = false }) { Text("Revisar") } })
+    if (duplicate) AlertDialog(onDismissRequest = { duplicate = false },title = { Text(stringResource(R.string.es_otra_compra)) },
+        text = { Text(stringResource(R.string.hay_una_compra_que_podria_corresponder)) },
+        confirmButton = { TextButton(onClick = { duplicate = false; save() }) { Text(stringResource(R.string.guardar_otra_compra)) } },
+        dismissButton = { TextButton(onClick = { duplicate = false }) { Text(stringResource(R.string.revisar)) } })
 }

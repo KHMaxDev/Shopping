@@ -31,15 +31,15 @@ internal fun unitQuote(name: String, cents: Long): UnitQuote? {
     return UnitQuote(product.lowercase(),dimension,cents.toBigDecimal().divide(base,8,RoundingMode.HALF_UP))
 }
 
-internal fun observationLabel(p: Purchase, today: LocalDate): String {
+internal enum class PriceAge { FUTURE, TODAY, RECENT, VERIFY, OLD }
+
+internal fun priceAge(p: Purchase, today: LocalDate): PriceAge {
     val days = ChronoUnit.DAYS.between(LocalDate.parse(p.date),today)
-    val age = when {
-        days < 0 -> "Fecha futura"
-        days == 0L -> "Reciente"
-        days < 4 -> "Referencia reciente"
-        days <= 7 -> "Por verificar"
-        else -> "Antiguo"
+    return when {
+        days < 0 -> PriceAge.FUTURE
+        days == 0L -> PriceAge.TODAY
+        days < 4 -> PriceAge.RECENT
+        days <= 7 -> PriceAge.VERIFY
+        else -> PriceAge.OLD
     }
-    val source = if (p.ticketHash == null) "Compra manual" else "Ticket escaneado"
-    return listOf(p.date,storeLabel(p),source,age).joinToString(" · ")
 }

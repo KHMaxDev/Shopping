@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     jacoco
     alias(libs.plugins.android.application)
@@ -6,6 +8,10 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
 }
+
+// Release key, outside Git. Without this file the release build is left unsigned.
+val signingFile = rootProject.file("keystore.properties")
+val signingValues = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
     namespace = "com.app.compras"
@@ -19,7 +25,21 @@ android {
         testInstrumentationRunner = "com.app.compras.TestRunner"
     }
     buildFeatures { compose = true }
+    signingConfigs {
+        if (signingFile.exists()) create("release") {
+            storeFile = rootProject.file(signingValues.getProperty("storeFile"))
+            storePassword = signingValues.getProperty("storePassword")
+            keyAlias = signingValues.getProperty("keyAlias")
+            keyPassword = signingValues.getProperty("keyPassword")
+        }
+    }
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("release")
+        }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
@@ -44,7 +64,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation(libs.mlkit.text.recognition)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)

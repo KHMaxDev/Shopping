@@ -8,21 +8,22 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.data.local.*
 import com.app.compras.domain.shopping.*
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.util.UUID
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun PeriodSelect(period: String,select: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val options = mapOf("Diario" to "Día","Semanal" to "Semana","Quincenal" to "Quincena","Mensual" to "Mes","Anual" to "Año")
+    val options = mapOf("Diario" to stringResource(R.string.dia),"Semanal" to stringResource(R.string.semana),"Quincenal" to stringResource(R.string.quincena),"Mensual" to stringResource(R.string.mes),"Anual" to stringResource(R.string.ano))
     Box {
-        OutlinedButton(onClick = { open = true }) { Text("Periodo · " + options[period] + " ▾") }
+        OutlinedButton(onClick = { open = true }) { Text(stringResource(R.string.periodo,options.getValue(period))) }
         DropdownMenu(open,{ open = false }) {
             options.forEach { (key,label) -> DropdownMenuItem(text = { Text(label) },onClick = { open = false; select(key) }) }
         }
@@ -33,97 +34,78 @@ internal fun PeriodSelect(period: String,select: (String) -> Unit) {
 internal fun ReportChart(days: List<DayTotal>,weekly: Boolean, yearly: Boolean = false) {
     val groups = days.groupBy { if (yearly) it.date.withDayOfMonth(1) else if (weekly) it.date.minusDays(it.date.dayOfWeek.value - 1L) else it.date }.values
     val peak = groups.maxOf { maxOf(it.sumOf(DayTotal::income),it.sumOf(DayTotal::spent),1L) }
-    Text(if (yearly) "Resumen por mes" else if (weekly) "Resumen por semana" else "Resumen por día",style = MaterialTheme.typography.titleLarge)
+    Text(if (yearly) stringResource(R.string.resumen_por_mes) else if (weekly) stringResource(R.string.resumen_por_semana) else stringResource(R.string.resumen_por_dia),style = MaterialTheme.typography.titleLarge)
     groups.forEach { group ->
         Column {
-            Text(if (yearly) java.time.YearMonth.from(group.first().date).toString() else if (weekly) "${group.first().date} al ${group.last().date}" else group.first().date.toString())
-            listOf("Ingresos" to group.sumOf(DayTotal::income),"Gastos" to group.sumOf(DayTotal::spent)).forEach { (label,value) ->
-                Text("$label · " + money(value),style = MaterialTheme.typography.bodySmall)
+            Text(if (yearly) java.time.YearMonth.from(group.first().date).toString() else if (weekly) stringResource(R.string.al,group.first().date,group.last().date) else group.first().date.toString())
+            listOf(true to group.sumOf(DayTotal::income),false to group.sumOf(DayTotal::spent)).forEach { (income,value) ->
+                Text((if (income) stringResource(R.string.ingresos,money(value)) else stringResource(R.string.gastos,money(value))),style = MaterialTheme.typography.bodySmall)
                 Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     Box(Modifier.fillMaxWidth(value.toFloat() / peak.toFloat()).fillMaxHeight()
-                        .background(if (label == "Ingresos") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error))
+                        .background(if (income) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error))
                 }
             }
         }
     }
 }
 
+/** Full-screen form for a new movement, or for [existing] when correcting one. */
 @Composable
-internal fun MovementControls(expenses: ExpensesViewModel,entries: List<Movement>,defaultDate: LocalDate) {
-    var id by rememberSaveable { mutableStateOf("") }
-    var income by rememberSaveable { mutableStateOf(false) }
-    var date by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
-    var remove by rememberSaveable { mutableStateOf("") }
+internal fun MovementEditor(expenses: ExpensesViewModel,id: String,income: Boolean,existing: Movement?,defaultDate: LocalDate,close: () -> Unit) {
+    var date by rememberSaveable(id) { mutableStateOf(existing?.date ?: defaultDate.toString()) }
+    var price by rememberSaveable(id) { mutableStateOf(existing?.let { BigDecimal.valueOf(it.cents,2).toPlainString() }.orEmpty()) }
+    var note by rememberSaveable(id) { mutableStateOf(existing?.note.orEmpty()) }
+    var edited by rememberSaveable(id) { mutableStateOf(false) }
     var discard by rememberSaveable { mutableStateOf(false) }
-    var edited by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    fun open(isIncome: Boolean,item: Movement? = null) {
-        id = item?.id ?: UUID.randomUUID().toString()
-        income = isIncome
-        date = item?.date ?: defaultDate.toString()
-        price = item?.let { BigDecimal.valueOf(it.cents,2).toPlainString() }.orEmpty()
-        note = item?.note.orEmpty()
-        edited = false
-        error = ""
-    }
-    fun close() { if (!busy) { if (edited) discard = true else id = "" } }
-    if (id.isEmpty()) Column {
-    Row {
-        TextButton(onClick = { open(true) }) { Text("Añadir ingreso") }
-        TextButton(onClick = { open(false) }) { Text("Añadir gasto") }
-    }
-    entries.forEach { item ->
-        Column {
-            Text(item.date + " · " + (if (item.income) "Ingreso" else "Gasto") + " · " + money(item.cents))
-            if (item.note.isNotBlank()) Text(item.note)
-            Row {
-                TextButton(onClick = { open(item.income,item) }) { Text("Editar") }
-                TextButton(onClick = { remove = item.id }) { Text("Eliminar") }
-            }
-        }
-    }
-    }
-    if (id.isNotEmpty()) Column {
-            androidx.activity.compose.BackHandler { close() }
-            Text(if (income) "Ingreso diario" else "Gasto diario", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(date,{ date = it; edited = true },label = { Text("Fecha (AAAA-MM-DD)") }, singleLine = true)
-            OutlinedTextField(price,{ price = it; edited = true },label = { Text("Importe (MXN)") }, singleLine = true)
-            OutlinedTextField(note,{ note = it; edited = true },label = { Text("Concepto (opcional)") },singleLine = true)
-            if (error.isNotEmpty()) Text(error)
-            TextButton(enabled = !busy,onClick = {
+    val res = LocalResources.current
+    fun leave() { if (!busy) { if (edited) discard = true else close() } }
+    androidx.activity.compose.BackHandler { leave() }
+    Page {
+        Text(if (income) stringResource(R.string.ingreso_diario) else stringResource(R.string.gasto_diario), style = MaterialTheme.typography.titleLarge)
+        OutlinedTextField(date,{ date = it; edited = true },label = { Text(stringResource(R.string.fecha_aaaa_mm_dd)) }, singleLine = true)
+        OutlinedTextField(price,{ price = it; edited = true },label = { Text(stringResource(R.string.importe_mxn)) }, singleLine = true)
+        OutlinedTextField(note,{ note = it; edited = true },label = { Text(stringResource(R.string.concepto_opcional)) },singleLine = true)
+        if (error.isNotEmpty()) Text(error,color = MaterialTheme.colorScheme.error)
+        TextButton(enabled = !busy,onClick = {
             val cents = amount(price)
             val validDate = runCatching { LocalDate.parse(date) <= today() }.getOrDefault(false)
-            if (cents == null || cents <= 0 || !validDate) error = "Indica un importe positivo y una fecha válida hasta hoy."
+            if (cents == null || cents <= 0 || !validDate) error = res.getString(R.string.indica_un_importe_positivo_y_una)
             else {
                 busy = true
-                val item = Movement(id,date,income,cents,note.trim())
-                expenses.saveMovement(item) { saved ->
-                    if (saved) { id = ""; error = "" } else error = "No se pudo guardar."
+                expenses.saveMovement(Movement(id,date,income,cents,note.trim())) { saved ->
                     busy = false
+                    if (saved) close() else error = res.getString(R.string.no_se_pudo_guardar)
                 }
             }
-        }) { Text("Guardar") }
-        TextButton(onClick = ::close) { Text("Cancelar") }
+        }) { Text(stringResource(R.string.guardar)) }
+        TextButton(onClick = ::leave) { Text(stringResource(R.string.cancelar)) }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false },title = { Text("¿Descartar los cambios?") },
-        confirmButton = { TextButton(onClick = { id = ""; discard = false }) { Text("Descartar") } },
-        dismissButton = { TextButton(onClick = { discard = false }) { Text("Seguir editando") } })
-    if (remove.isNotEmpty()) AlertDialog(onDismissRequest = { remove = "" },title = { Text("¿Eliminar el movimiento?") },
-        confirmButton = { TextButton(onClick = {
-            expenses.removeMovement(remove) { removed -> if (!removed) error = "No se pudo eliminar." }
-            remove = ""
-        }) { Text("Eliminar") } },dismissButton = { TextButton(onClick = { remove = "" }) { Text("Cancelar") } })
-    if (id.isEmpty() && error.isNotEmpty()) Text(error)
+    if (discard) AlertDialog(onDismissRequest = { discard = false },title = { Text(stringResource(R.string.descartar_los_cambios)) },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.descartar)) } },
+        dismissButton = { TextButton(onClick = { discard = false }) { Text(stringResource(R.string.keep_editing)) } })
+}
+
+@Composable
+internal fun MovementRow(item: Movement,edit: () -> Unit,remove: () -> Unit) {
+    Column {
+        Text(item.date + " · " + (if (item.income) stringResource(R.string.ingreso) else stringResource(R.string.gasto)) + " · " + money(item.cents))
+        if (item.note.isNotBlank()) Text(item.note)
+        Row {
+            TextButton(onClick = edit) { Text(stringResource(R.string.editar)) }
+            TextButton(onClick = remove) { Text(stringResource(R.string.eliminar)) }
+        }
+    }
 }
 
 @Composable
 internal fun SpendingBreakdown(purchases: List<Receipt>,entries: List<Movement>) {
-    var group by rememberSaveable { mutableStateOf("Categoría") }
-    SelectValue("Desglose del gasto",group,listOf("Categoría","Establecimiento")) { group = it }
-    val totals = spendingGroups(purchases,entries,group == "Categoría")
-    if (totals.isEmpty()) Text("Sin gastos en este periodo.")
+    var byCategory by rememberSaveable { mutableStateOf(true) }
+    val category = stringResource(R.string.categoria)
+    val store = stringResource(R.string.establecimiento)
+    SelectValue(stringResource(R.string.desglose_del_gasto),if (byCategory) category else store,listOf(category,store)) { byCategory = it == category }
+    val totals = remember(purchases,entries,byCategory) { spendingGroups(purchases,entries,byCategory) }
+    if (totals.isEmpty()) Text(stringResource(R.string.sin_gastos_en_este_periodo))
     totals.entries.sortedByDescending { it.value }.forEach { Text(it.key + " · " + money(it.value)) }
 }

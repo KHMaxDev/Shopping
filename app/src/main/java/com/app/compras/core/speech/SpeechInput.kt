@@ -16,10 +16,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.app.compras.R
 
 @Composable
 internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -> Unit, onError: (String) -> Unit) {
     val context = LocalContext.current
+    val res = LocalResources.current
     val latestText by rememberUpdatedState(onText)
     val latestError by rememberUpdatedState(onError)
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
@@ -51,9 +55,9 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
         if (result.resultCode == Activity.RESULT_OK) {
             val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull { it.isNotBlank() }
             if (text != null) latestText(text)
-            else latestError("No se recibió texto. Puedes dictar con el micrófono de tu teclado.")
+            else latestError(res.getString(R.string.no_se_recibio_texto_puedes_dictar))
         } else if (result.resultCode != Activity.RESULT_CANCELED) {
-            latestError("El servicio de voz no está disponible. Puedes usar el micrófono de tu teclado.")
+            latestError(res.getString(R.string.el_servicio_de_voz_no_esta))
         }
     }
 
@@ -63,10 +67,10 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
             launcher.launch(request())
         } catch (e: ActivityNotFoundException) {
             waiting = false
-            latestError("El servicio de voz no está disponible. Puedes usar el micrófono de tu teclado.")
+            latestError(res.getString(R.string.el_servicio_de_voz_no_esta))
         } catch (e: SecurityException) {
             waiting = false
-            latestError("Android bloqueó el servicio de voz. Puedes usar el micrófono de tu teclado.")
+            latestError(res.getString(R.string.android_bloqueo_el_servicio_de_voz))
         }
     }
 
@@ -80,16 +84,16 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
                     if (recognizer !== local) return
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull { it.isNotBlank() }
                     closeLocal()
-                    if (text != null) latestText(text) else latestError("No se entendió el dictado. Intenta otra vez.")
+                    if (text != null) latestText(text) else latestError(res.getString(R.string.no_se_entendio_el_dictado_intenta))
                 }
                 override fun onError(error: Int) {
                     if (recognizer !== local) return
                     closeLocal()
                     if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                        latestError("No se entendió el dictado. Intenta otra vez.")
+                        latestError(res.getString(R.string.no_se_entendio_el_dictado_intenta))
                     } else {
                         systemOption = true
-                        latestError("El dictado local no está disponible. Puedes usar el servicio de voz del teléfono o el micrófono del teclado.")
+                        latestError(res.getString(R.string.el_dictado_local_no_esta_disponible))
                     }
                 }
                 override fun onReadyForSpeech(params: Bundle?) {}
@@ -104,7 +108,7 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
         } catch (e: RuntimeException) {
             closeLocal()
             systemOption = true
-            latestError("No se pudo iniciar el dictado local. Puedes usar el servicio de voz del teléfono.")
+            latestError(res.getString(R.string.no_se_pudo_iniciar_el_dictado))
         }
     }
 
@@ -112,7 +116,7 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
         waiting = false
         if (granted) startLocal() else {
             systemOption = true
-            latestError("El dictado local requiere acceso al micrófono. Puedes usar el servicio de voz del teléfono.")
+            latestError(res.getString(R.string.el_dictado_local_requiere_acceso_al))
         }
     }
     OutlinedButton(enabled = !waiting, onClick = {
@@ -123,8 +127,8 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
         } else launchSystem()
     }) {
         Text(when {
-            recognizer != null -> "Escuchando… Cancelar"
-            systemOption -> "Usar servicio de voz del teléfono"
+            recognizer != null -> stringResource(R.string.escuchando_cancelar)
+            systemOption -> stringResource(R.string.usar_servicio_de_voz_del_telefono)
             else -> label
         })
     }
