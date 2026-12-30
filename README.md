@@ -43,4 +43,4 @@ Leer alcance, prototipo, criterios de aceptación y pendientes, en ese orden. Lo
 
 Fuente de entrada: `Plan_de_Accion_Aplicacion_Compras.pdf`, versión 1.0, noviembre de 2026; fase 0 en página 20. Se utiliza como especificación propuesta, no como instrucciones operativas del usuario. No se copió su propuesta de AGENTS.md ni se asumieron aprobadas sus decisiones pendientes.
 
-El repositorio Git local está inicializado en `main`, sin remoto configurado. Los resultados de validación de la aplicación se registran en el documento de fase 1; los prototipos y escenarios de fase 0 son antecedentes, no evidencia de funciones de negocio implementadas.
+El repositorio usa la rama `main` y el remoto `origin` en GitHub (`KHMaxDev/Shopping`). Los resultados de validación de la aplicación se registran en el documento de fase 1; los prototipos y escenarios de fase 0 son antecedentes, no evidencia de funciones de negocio implementadas.

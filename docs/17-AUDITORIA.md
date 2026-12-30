@@ -47,7 +47,7 @@ No se ejecutó ninguno de sus scripts. `r8-analyzer` pide instalar `protobuf` y 
 
 | # | Estado | Resultado |
 |---|---|---|
-| 1 | Parcial | Todo tiene commit y las fotos quedaron fuera de Git. **Falta el remoto privado.** |
+| 1 | Hecho en local, falta subir | **Corrección:** el hallazgo original estaba equivocado. Sí había remoto (`KHMaxDev/Shopping`) y el trabajo de las fases 3 a 5 ya estaba allí desde el 25 de diciembre; faltaba en el historial local. Los historiales quedaron unidos. El repositorio es público: decidir si debe ser privado antes de `git push`. |
 | 2 | Hecho | Lee miles en total, partidas y campos escritos. |
 | 3 | Hecho | Las migraciones v1 a v5 → v6 conservan los datos. |
 | 4 | Hecho | Presupuesto por periodo; ver la regla en 06. |
