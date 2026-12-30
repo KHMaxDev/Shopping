@@ -1,6 +1,6 @@
 package com.app.compras
 
-import com.app.compras.navigation.parseTicket
+import com.app.compras.domain.shopping.parseTicket
 import org.junit.Assert.*
 import org.junit.Test
 

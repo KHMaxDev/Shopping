@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.app.compras.navigation.parseTicket
+import com.app.compras.domain.shopping.parseTicket
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -26,7 +26,7 @@ class DeviceOcrTest {
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { reader ->
 
                 for ((region,expected) in listOf("Ticket izquierdo" to 8900L,"Ticket derecho" to 5500L)) {
-                    val rows = com.app.compras.navigation.readTicketImage(reader,photo,region)
+                    val rows = com.app.compras.feature.scan.readTicketImage(reader,photo,region)
                     val draft = parseTicket(rows,"test")
                     assertEquals(rows,expected,com.app.compras.data.local.amount(draft.total))
                     assertEquals(rows,expected,draft.lines.sumOf { com.app.compras.data.local.subtotal(it.quantity,it.unitCents) })

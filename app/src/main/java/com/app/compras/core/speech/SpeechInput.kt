@@ -1,49 +1,21 @@
-package com.app.compras.navigation
+package com.app.compras.core.speech
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-
-private val spokenQuantities = mapOf(
-    "un" to "1", "una" to "1", "uno" to "1", "dos" to "2", "tres" to "3",
-    "cuatro" to "4", "cinco" to "5", "seis" to "6", "siete" to "7",
-    "ocho" to "8", "nueve" to "9", "diez" to "10"
-)
-private val nextQuantity = spokenQuantities.keys.joinToString("|")
-private val itemSeparator = Regex(
-    """[;\n]+|,(?!\d)|\bsiguiente art[íi]culo\b|\s+y\s+(?=(?:$nextQuantity|\d+(?:[.,]\d+)?)\s+\S)""",
-    RegexOption.IGNORE_CASE
-)
-
-internal fun dictatedRows(text: String): String = itemSeparator.split(text)
-    .map { it.trim().trimEnd('.').trim() }
-    .filter { it.isNotEmpty() }
-    .joinToString("\n") { row ->
-        val parts = row.split(Regex("""\s+"""), limit = 2)
-        val quantity = spokenQuantities[parts.first().lowercase()]
-        if (quantity != null && parts.size == 2) "$quantity x ${parts.last()}" else row
-    }
-
-@Composable
-internal fun DictateListButton(onText: (String) -> Unit, onError: (String) -> Unit) {
-    SpeechInputButton("Dictar artículos", "Por ejemplo: dos panes, siguiente artículo, tres manzanas", { transcript ->
-        val rows = dictatedRows(transcript)
-        if (rows.isNotBlank()) onText(rows) else onError("No se entendió el dictado. Intenta otra vez.")
-    }, onError)
-}
 
 @Composable
 internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -> Unit, onError: (String) -> Unit) {
@@ -157,4 +129,3 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
         })
     }
 }
-

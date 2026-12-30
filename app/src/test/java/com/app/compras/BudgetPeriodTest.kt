@@ -1,8 +1,8 @@
 package com.app.compras
 
 import com.app.compras.data.local.Budget
-import com.app.compras.navigation.budgetChanges
-import com.app.compras.navigation.budgetFor
+import com.app.compras.domain.shopping.budgetChanges
+import com.app.compras.domain.shopping.budgetFor
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate

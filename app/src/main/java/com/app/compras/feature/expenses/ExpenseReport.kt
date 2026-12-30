@@ -1,4 +1,4 @@
-package com.app.compras.navigation
+package com.app.compras.feature.expenses
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -9,63 +9,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.app.compras.core.designsystem.*
 import com.app.compras.data.local.*
+import com.app.compras.domain.shopping.*
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.launch
-
-internal fun periodDates(day: LocalDate, period: String): Pair<LocalDate,LocalDate> {
-    val start = when (period) {
-        "Anual" -> day.withDayOfYear(1)
-        "Diario" -> day
-        "Semanal" -> day.minusDays(day.dayOfWeek.value - 1L)
-        "Quincenal" -> day.withDayOfMonth(if (day.dayOfMonth <= 15) 1 else 16)
-        else -> day.withDayOfMonth(1)
-    }
-    val end = when {
-        period == "Anual" -> start.plusYears(1)
-        period == "Diario" -> start.plusDays(1)
-        period == "Semanal" -> start.plusWeeks(1)
-        period == "Quincenal" && start.dayOfMonth == 1 -> start.withDayOfMonth(16)
-        else -> start.withDayOfMonth(1).plusMonths(1)
-    }
-    return start to end
-}
-
-private fun budgetKey(period: String,start: LocalDate) = "$period/$start"
-
-/**
- * Budget in force for the period that begins on [start]. Daily limits apply to one date. The others continue until
- * a later period changes them. Keys without a date come from earlier versions and cover every period before the first dated one.
- */
-internal fun budgetFor(budgets: List<Budget>,period: String,start: LocalDate): Budget? {
-    val key = budgetKey(period,start)
-    if (period == "Diario") return budgets.firstOrNull { it.period == key }
-    return budgets.filter { it.period.startsWith("$period/") && it.period <= key }.maxByOrNull { it.period }
-        ?: budgets.firstOrNull { it.period == period }
-}
-
-/** Rows to save so that a new limit for one period leaves earlier periods, and later ones when correcting the past, as they were. */
-internal fun budgetChanges(budgets: List<Budget>,period: String,start: LocalDate,cents: Long,today: LocalDate = today()): List<Budget> {
-    val changed = Budget(budgetKey(period,start),cents)
-    val next = periodDates(start,period).second
-    if (period == "Diario" || next > today) return listOf(changed)
-    val following = budgetFor(budgets,period,next) ?: return listOf(changed)
-    return listOf(changed,Budget(budgetKey(period,next),following.cents))
-}
-
-internal data class DayTotal(val date: LocalDate,val income: Long,val spent: Long)
-
-internal fun dailyTotals(start: LocalDate,end: LocalDate,purchases: List<Receipt>,entries: List<Movement>): List<DayTotal> {
-    val receipts = purchases.groupBy { it.purchase.date }
-    val movements = entries.groupBy { it.date }
-    return generateSequence(start) { it.plusDays(1) }.takeWhile { it < end }.map { day ->
-        val items = movements[day.toString()].orEmpty()
-        DayTotal(day,items.filter { it.income }.sumOf { it.cents },
-            items.filterNot { it.income }.sumOf { it.cents } + receipts[day.toString()].orEmpty().sumOf { it.purchase.cents })
-    }.toList()
-}
 
 @Composable
 internal fun PeriodSelect(period: String,select: (String) -> Unit) {
@@ -99,8 +49,7 @@ internal fun ReportChart(days: List<DayTotal>,weekly: Boolean, yearly: Boolean =
 }
 
 @Composable
-internal fun MovementControls(dao: ShoppingDao,entries: List<Movement>,defaultDate: LocalDate) {
-    val scope = rememberCoroutineScope()
+internal fun MovementControls(expenses: ExpensesViewModel,entries: List<Movement>,defaultDate: LocalDate) {
     var id by rememberSaveable { mutableStateOf("") }
     var income by rememberSaveable { mutableStateOf(false) }
     var date by rememberSaveable { mutableStateOf("") }
@@ -151,10 +100,9 @@ internal fun MovementControls(dao: ShoppingDao,entries: List<Movement>,defaultDa
             else {
                 busy = true
                 val item = Movement(id,date,income,cents,note.trim())
-                scope.launch {
-                    try { dao.putMovement(item); id = ""; error = "" }
-                    catch (e: Exception) { error = "No se pudo guardar." }
-                    finally { busy = false }
+                expenses.saveMovement(item) { saved ->
+                    if (saved) { id = ""; error = "" } else error = "No se pudo guardar."
+                    busy = false
                 }
             }
         }) { Text("Guardar") }
@@ -165,10 +113,17 @@ internal fun MovementControls(dao: ShoppingDao,entries: List<Movement>,defaultDa
         dismissButton = { TextButton(onClick = { discard = false }) { Text("Seguir editando") } })
     if (remove.isNotEmpty()) AlertDialog(onDismissRequest = { remove = "" },title = { Text("¿Eliminar el movimiento?") },
         confirmButton = { TextButton(onClick = {
-            val selected = remove
-            scope.launch { try { dao.removeMovement(selected); remove = "" } catch (e: Exception) { error = "No se pudo eliminar."; remove = "" } }
+            expenses.removeMovement(remove) { removed -> if (!removed) error = "No se pudo eliminar." }
+            remove = ""
         }) { Text("Eliminar") } },dismissButton = { TextButton(onClick = { remove = "" }) { Text("Cancelar") } })
     if (id.isEmpty() && error.isNotEmpty()) Text(error)
 }
 
-
+@Composable
+internal fun SpendingBreakdown(purchases: List<Receipt>,entries: List<Movement>) {
+    var group by rememberSaveable { mutableStateOf("Categoría") }
+    SelectValue("Desglose del gasto",group,listOf("Categoría","Establecimiento")) { group = it }
+    val totals = spendingGroups(purchases,entries,group == "Categoría")
+    if (totals.isEmpty()) Text("Sin gastos en este periodo.")
+    totals.entries.sortedByDescending { it.value }.forEach { Text(it.key + " · " + money(it.value)) }
+}

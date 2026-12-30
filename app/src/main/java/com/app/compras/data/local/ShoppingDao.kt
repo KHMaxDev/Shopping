@@ -56,7 +56,7 @@ abstract class ShoppingDao {
     abstract fun receipts(): Flow<List<Receipt>>
     @Query("SELECT * FROM Budget") abstract fun budgets(): Flow<List<Budget>>
     @Upsert abstract suspend fun budget(value: Budget)
-    @Transaction @Upsert abstract suspend fun saveBudgets(values: List<Budget>)
+    @Upsert abstract suspend fun saveBudgets(values: List<Budget>)
     @Query("DELETE FROM Purchase WHERE id = :id") abstract suspend fun delete(id: String): Int
     @Transaction open suspend fun replace(value: Purchase, lines: List<PurchaseLine>) {
         check(delete(value.id) == 1)

@@ -57,16 +57,16 @@ class LocalPersistenceTest {
             val movements = db.shoppingDao().movements().first()
             val anchor = java.time.LocalDate.parse("2026-11-30")
             fun totals(period: String): Pair<Long, Long> {
-                val (start,end) = com.app.compras.navigation.periodDates(anchor,period)
-                val days = com.app.compras.navigation.dailyTotals(start,end,listOf(saved),movements)
+                val (start,end) = com.app.compras.domain.shopping.periodDates(anchor,period)
+                val days = com.app.compras.domain.shopping.dailyTotals(start,end,listOf(saved),movements)
                 return days.sumOf { it.income } to days.sumOf { it.spent }
             }
             assertEquals(5000L to 3300L, totals("Anual"))
             val mixed = listOf(saved.copy(lines = saved.lines.map { it.copy(category = "Alimentos") }),
                 Receipt(receipt.copy(id = "manual",branch = "Centro",cents = 200),emptyList()))
-            val categories = com.app.compras.navigation.spendingGroups(mixed,movements,true)
+            val categories = com.app.compras.domain.shopping.spendingGroups(mixed,movements,true)
             assertEquals(mapOf("Alimentos" to 2900L,"Sin clasificar" to 600L),categories)
-            val stores = com.app.compras.navigation.spendingGroups(mixed,movements,false)
+            val stores = com.app.compras.domain.shopping.spendingGroups(mixed,movements,false)
             assertEquals(mapOf("Mercado" to 2900L,"Mercado · Centro" to 200L,"Sin establecimiento" to 400L),stores)
             assertEquals(5000L to 400L, totals("Semanal"))
             assertEquals(5000L to 2900L, totals("Mensual"))

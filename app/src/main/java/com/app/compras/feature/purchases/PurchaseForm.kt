@@ -1,28 +1,21 @@
-package com.app.compras.navigation
+package com.app.compras.feature.purchases
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import com.app.compras.core.designsystem.Page
+import com.app.compras.core.designsystem.*
 import com.app.compras.data.local.*
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.UUID
+import com.app.compras.domain.shopping.*
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.launch
-
-val LocalShopping = staticCompositionLocalOf<ShoppingDao> { error("Falta la base de compras") }
-internal fun money(cents: Long) = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-MX")).format(BigDecimal.valueOf(cents, 2))
-internal fun today() = LocalDate.now(ZoneId.of("America/Cancun"))
-
-@Composable
-private fun Field(label: String, value: String, change: (String) -> Unit) {
-    OutlinedTextField(value, change, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-}
 
 @Composable
 private fun Suggestions(names: List<String>, query: String, select: (String) -> Unit) {
@@ -33,10 +26,10 @@ private fun Suggestions(names: List<String>, query: String, select: (String) -> 
 }
 
 @Composable
-fun PurchaseForm(existing: Receipt? = null, scan: ScanDraft? = null, home: () -> Unit, back: () -> Unit, done: () -> Unit) {
-    val dao = LocalShopping.current
-    val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
-    val scope = rememberCoroutineScope()
+fun PurchaseForm(purchases: PurchasesViewModel, existing: Receipt? = null, scan: ScanDraft? = null, home: () -> Unit, back: () -> Unit, done: () -> Unit) {
+    val receipts by purchases.receipts.collectAsStateWithLifecycle()
+    val knownStores = remember(receipts) { receipts.map { it.purchase.store }.distinct() }
+    val knownProducts = remember(receipts) { receipts.flatMap { receipt -> receipt.lines.map { it.product } }.distinct() }
     var store by rememberSaveable { mutableStateOf(existing?.purchase?.store ?: scan?.store.orEmpty()) }
     var branch by rememberSaveable { mutableStateOf(existing?.purchase?.branch.orEmpty()) }
     var storeType by rememberSaveable { mutableStateOf(existing?.purchase?.storeType ?: unclassified) }
@@ -60,12 +53,10 @@ fun PurchaseForm(existing: Receipt? = null, scan: ScanDraft? = null, home: () ->
         val id = existing?.purchase?.id ?: UUID.randomUUID().toString()
         val purchase = Purchase(id, store.trim(), date, requireNotNull(total), branch.trim(), storeType, existing?.purchase?.ticketHash ?: scan?.hash)
         val lines = rows.mapIndexed { index, r -> PurchaseLine(id,index,r[0],r[1],r[2].toLong(),r[3]) }
-        scope.launch {
-            try { if (existing == null) dao.save(purchase,lines) else dao.replace(purchase,lines)
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { error = "No se pudo guardar la compra."; busy = false; return@launch }
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { done() }
+        val result = { saved: Boolean ->
+            if (saved) done() else { error = "No se pudo guardar la compra."; busy = false }
         }
+        if (existing == null) purchases.add(purchase,lines,result) else purchases.replace(purchase,lines,result)
     }
     var leave by rememberSaveable { mutableStateOf("") }
     val originalRows = existing?.lines.orEmpty().sortedBy { it.position }.flatMap { listOf(it.product,it.quantity,it.unitCents.toString(),it.category) }
@@ -86,7 +77,7 @@ fun PurchaseForm(existing: Receipt? = null, scan: ScanDraft? = null, home: () ->
             Field("Total impreso (MXN)",printed) { printed = it }
         }
         Field("Comercio o sucursal",store) { store = it }
-        Suggestions(receipts.map { it.purchase.store },store) { selected ->
+        Suggestions(knownStores,store) { selected ->
             store = selected
             branch = ""
             storeType = receipts.first { it.purchase.store == selected }.purchase.storeType
@@ -112,7 +103,7 @@ fun PurchaseForm(existing: Receipt? = null, scan: ScanDraft? = null, home: () ->
             TextButton(onClick = { draft = ArrayList(rows.filterIndexed { j,_ -> j != i }.flatten()) }) { Text("Quitar " + r[0]) }
         }
         Field("Producto",product) { product = it }
-        Suggestions(receipts.flatMap { receipt -> receipt.lines.map { it.product } },product) { selected ->
+        Suggestions(knownProducts,product) { selected ->
             product = selected
             category = receipts.flatMap { it.lines }.first { it.product == selected }.category
         }
@@ -148,90 +139,3 @@ fun PurchaseForm(existing: Receipt? = null, scan: ScanDraft? = null, home: () ->
         confirmButton = { TextButton(onClick = { duplicate = false; save() }) { Text("Guardar otra compra") } },
         dismissButton = { TextButton(onClick = { duplicate = false }) { Text("Revisar") } })
 }
-
-@Composable
-fun Expenses(alertsEnabled: Boolean, onBudgetAlerts: (Boolean) -> Unit, status: com.app.compras.feature.settings.SaveStatus, edit: (String) -> Unit, add: () -> Unit) {
-    val dao = LocalShopping.current
-    val history by remember(dao) { dao.receipts() }.collectAsState(emptyList())
-    val budgets by remember(dao) { dao.budgets() }.collectAsState(emptyList())
-    var period by rememberSaveable { mutableStateOf("Diario") }
-    var expanded by rememberSaveable { mutableStateOf("") }
-    var editing by rememberSaveable(period) { mutableStateOf(false) }
-    var limit by rememberSaveable(period) { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-    var removal by rememberSaveable { mutableStateOf<String?>(null) }
-    val movements by remember(dao) { dao.movements() }.collectAsState(emptyList())
-    var anchor by rememberSaveable { mutableStateOf(today().toString()) }
-    val (start,end) = periodDates(LocalDate.parse(anchor),period)
-    fun included(date: String) = date >= start.toString() && date < end.toString()
-    val purchases = history.filter { included(it.purchase.date) }
-    val entries = movements.filter { included(it.date) }
-    val report = dailyTotals(start,end,purchases,entries)
-    val spent = report.sumOf { it.spent }
-    val income = report.sumOf { it.income }
-    val budget = budgetFor(budgets,period,start)
-    Page {
-        Text("Gastos",style = MaterialTheme.typography.headlineMedium)
-        ExpenseQuestions(history, movements)
-        PeriodSelect(period) { period = it; error = ""; editing = false }
-        Row {
-            TextButton(onClick = { anchor = start.minusDays(1).toString(); editing = false }) { Text("Anterior") }
-            TextButton(onClick = { anchor = today().toString(); editing = false }) { Text("Hoy") }
-            TextButton(enabled = end <= today(), onClick = { anchor = end.toString(); editing = false }) { Text("Siguiente") }
-        }
-        Text("$start al " + end.minusDays(1))
-        Text("Recibiste " + money(income) + " y gastaste " + money(spent) + ". Saldo del periodo: " + money(income - spent))
-        if (budget != null) {
-            BudgetAlertControls(budget.cents, spent, alertsEnabled, onBudgetAlerts, status)
-        }
-        SpendingBreakdown(purchases,entries)
-        MovementControls(dao, entries, minOf(today(), LocalDate.parse(anchor)))
-        if (period != "Diario") ReportChart(report,period == "Mensual",period == "Anual")
-        if (period != "Diario") {
-            val dailyLimits = budgets.filter { it.period.startsWith("Diario/") && included(it.period.substringAfter("/")) }
-            if (dailyLimits.isNotEmpty()) Text("Presupuesto acumulado de " + dailyLimits.size + " días: " + money(dailyLimits.sumOf { it.cents }))
-        }
-        if (budget != null) Text("Presupuesto: " + money(budget.cents) + " · Disponible: " + money(budget.cents - spent))
-        if (editing) {
-            Field("Presupuesto (MXN)",limit) { limit = it }
-            if (period != "Diario") Text("Se aplicará desde este periodo. Los anteriores conservan su presupuesto.")
-            Button(onClick = {
-                val cents = amount(limit)
-                if (cents == null) error = "Escribe un importe válido."
-                else scope.launch {
-                    try { dao.saveBudgets(budgetChanges(budgets,period,start,cents)); editing = false; error = "" }
-                    catch (e: Exception) { error = "No se pudo guardar el presupuesto." }
-                }
-            }) { Text("Guardar presupuesto") }
-            if (error.isNotEmpty()) Text(error)
-        } else OutlinedButton(onClick = { limit = budget?.let { BigDecimal.valueOf(it.cents,2).toPlainString() }.orEmpty(); editing = true }) { Text("Configurar presupuesto") }
-        Text("Historial de compras",style = MaterialTheme.typography.titleLarge)
-        Button(onClick = add) { Text("Registrar compra") }
-        if (purchases.isEmpty()) Text("Aún no tienes compras registradas.")
-        purchases.forEach { (p,lines) ->
-            OutlinedButton(onClick = { expanded = if (expanded == p.id) "" else p.id }) { Text(p.date + " · " + storeLabel(p) + " · " + money(p.cents)) }
-            if (expanded == p.id) {
-                TextButton(onClick = { edit(p.id) }) { Text("Editar compra") }
-                TextButton(onClick = { removal = p.id }) { Text("Eliminar compra") }
-                if(lines.isEmpty()) Text("Compra sin desglose")
-                lines.sortedBy { it.position }.forEach { Text(it.product + " · " + it.quantity + " × " + money(it.unitCents) + " = " + money(subtotal(it.quantity,it.unitCents))) }
-            }
-        }
-    }
-    removal?.let { id ->
-        AlertDialog(onDismissRequest = { removal = null }, title = { Text("¿Eliminar esta compra?") },
-            text = { Text("También se descontará del gasto del periodo.") },
-            confirmButton = { TextButton(onClick = {
-                scope.launch { try { dao.delete(id); removal = null } catch (e: Exception) { error = "No se pudo eliminar la compra."; removal = null } }
-            }) { Text("Eliminar") } },
-            dismissButton = { TextButton(onClick = { removal = null }) { Text("Cancelar") } })
-    }
-}
-
-
-
-
-
-
-

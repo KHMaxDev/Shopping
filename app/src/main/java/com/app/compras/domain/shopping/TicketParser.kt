@@ -1,4 +1,4 @@
-package com.app.compras.navigation
+package com.app.compras.domain.shopping
 
 import com.app.compras.data.local.*
 import java.time.LocalDate
@@ -51,6 +51,3 @@ internal fun parseTicket(raw: String,hash: String): ScanDraft {
     val store = rows.take(6).map { it.replace(Regex("""(?i)\bORD\s*[:#].*$"""), "").trim() }.firstOrNull { it.any(Char::isLetter) && !summary.containsMatchIn(it) && !itemLine.matches(it) }.orEmpty()
     return ScanDraft(raw,hash,store,date?.toString().orEmpty(),total,lines)
 }
-
-
-

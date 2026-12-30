@@ -1,4 +1,4 @@
-package com.app.compras.navigation
+package com.app.compras.feature.scan
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,14 +8,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
-import com.app.compras.core.designsystem.Page
+import com.app.compras.core.designsystem.*
+import com.app.compras.domain.shopping.*
+import com.app.compras.feature.purchases.*
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlinx.coroutines.*
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.*
 
 /** Deletes camera photos left by an interrupted scan. Files created after [before] may still be in use. */
 internal fun removeStaleTicketPhotos(directory: File,keep: String,before: Long) {
@@ -23,7 +25,7 @@ internal fun removeStaleTicketPhotos(directory: File,keep: String,before: Long) 
 }
 
 @Composable
-internal fun ScanTicket(home: () -> Unit,back: () -> Unit,done: () -> Unit) {
+internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () -> Unit,done: () -> Unit) {
     val context = LocalContext.current
     val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
     var region by rememberSaveable { mutableStateOf("Completa") }
@@ -86,7 +88,7 @@ internal fun ScanTicket(home: () -> Unit,back: () -> Unit,done: () -> Unit) {
     }
     if (raw.isNotEmpty()) {
         val scan = remember(raw,hash) { parseTicket(raw,hash) }
-        PurchaseForm(scan = scan,home = home,back = back,done = done)
+        PurchaseForm(purchases,scan = scan,home = home,back = back,done = done)
     } else Page {
         Text("Escanear ticket",style = MaterialTheme.typography.headlineMedium)
         if (source.isNotEmpty()) Text("Leyendo ticket…")

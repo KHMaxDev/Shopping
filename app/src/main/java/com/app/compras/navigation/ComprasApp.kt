@@ -21,6 +21,12 @@ import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.domain.model.*
 import com.app.compras.feature.onboarding.TutorialScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.compras.feature.expenses.*
+import com.app.compras.feature.lists.*
+import com.app.compras.feature.prices.PriceHistory
+import com.app.compras.feature.purchases.*
+import com.app.compras.feature.scan.ScanTicket
 import com.app.compras.feature.settings.*
 
 private data class Destination(val route: String, val label: Int, val icon: ImageVector)
@@ -33,7 +39,7 @@ private val destinations = listOf(
 )
 
 @Composable
-fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompleteTutorial: () -> Unit,
+fun ComprasApp(purchases: PurchasesViewModel, expenses: ExpensesViewModel, lists: ListsViewModel, state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompleteTutorial: () -> Unit,
     onSaveName: (String) -> Unit, onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit,
     onBudgetAlerts: (Boolean) -> Unit = {}) {
     Surface(Modifier.fillMaxSize()) {
@@ -50,7 +56,7 @@ fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompl
                 if (!state.settings.tutorialCompleted) {
                     Box(Modifier.safeDrawingPadding()) { TutorialScreen(false, status, onCompleteTutorial) }
                 } else {
-                    MainNavigation(state, status, onSaveName, onTypography, onClearStatus, onBudgetAlerts)
+                    MainNavigation(purchases, expenses, lists, state, status, onSaveName, onTypography, onClearStatus, onBudgetAlerts)
                 }
             }
         }
@@ -58,7 +64,7 @@ fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompl
 }
 
 @Composable
-private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName: (String) -> Unit,
+private fun MainNavigation(purchases: PurchasesViewModel, expenses: ExpensesViewModel, lists: ListsViewModel, state: AppState.Ready, status: SaveStatus, onSaveName: (String) -> Unit,
     onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit, onBudgetAlerts: (Boolean) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
@@ -145,20 +151,19 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
                     TextButton(onClick = { navigate("profile") }) { Text(stringResource(R.string.configure_profile)) }
                 }
             }
-            composable("prices") { PriceHistory() }
-            composable("lists") { ShoppingLists() }
-            composable("expenses") { Expenses(state.settings.budgetAlerts, onBudgetAlerts, status, edit = { navigate("edit/$it") }) { navigate("purchase") } }
+            composable("prices") { PriceHistory(purchases) }
+            composable("lists") { ShoppingLists(lists, purchases) }
+            composable("expenses") { Expenses(purchases, expenses, state.settings.budgetAlerts, onBudgetAlerts, status, edit = { navigate("edit/$it") }) { navigate("purchase") } }
             composable("edit/{id}") { entry ->
-                val dao = LocalShopping.current
-                val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
+                val receipts by purchases.receipts.collectAsStateWithLifecycle()
                 receipts.find { it.purchase.id == entry.arguments?.getString("id") }?.let { receipt ->
-                    PurchaseForm(receipt, home = { navigate("home") }, back = { nav.popBackStack() }) { nav.popBackStack() }
+                    PurchaseForm(purchases, receipt, home = { navigate("home") }, back = { nav.popBackStack() }) { nav.popBackStack() }
                 }
             }
-            composable("scan") { ScanTicket(home = { navigate("home") }, back = { nav.popBackStack() }) {
+            composable("scan") { ScanTicket(purchases, home = { navigate("home") }, back = { nav.popBackStack() }) {
                 nav.navigate("expenses") { popUpTo("scan") { inclusive = true }; launchSingleTop = true }
             } }
-            composable("purchase") { PurchaseForm(home = { navigate("home") }, back = { nav.popBackStack() }) { nav.navigate("expenses") { popUpTo("purchase") { inclusive = true }; launchSingleTop = true } } }
+            composable("purchase") { PurchaseForm(purchases, home = { navigate("home") }, back = { nav.popBackStack() }) { nav.navigate("expenses") { popUpTo("purchase") { inclusive = true }; launchSingleTop = true } } }
             composable("profile") {
                 ProfileScreen(state.settings, draftName, status, { draftName = it; onClearStatus() },
                     { onSaveName(draftName) }, onTypography, { requestNavigation("tutorial") })
@@ -167,19 +172,3 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
         }
     }
 }
-
-@Composable
-private fun ComingScreen(title: Int, body: Int, onHome: () -> Unit) {
-    Page {
-        Text(stringResource(R.string.coming_badge), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        PageTitle(stringResource(title), stringResource(body))
-        OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back_home)) }
-    }
-}
-
-
-
-
-
-
-

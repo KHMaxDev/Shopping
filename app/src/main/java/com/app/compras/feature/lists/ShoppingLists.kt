@@ -1,69 +1,35 @@
-package com.app.compras.navigation
+package com.app.compras.feature.lists
 
+import com.app.compras.feature.purchases.PurchasesViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import com.app.compras.core.designsystem.Page
+import com.app.compras.core.designsystem.*
+import com.app.compras.core.speech.SpeechInputButton
 import com.app.compras.data.local.*
+import com.app.compras.domain.shopping.*
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlinx.coroutines.*
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.*
 
 private fun id() = UUID.randomUUID().toString()
-private val quantityPrefix = Regex("""^(\d+(?:[.,]\d+)?)(?:[x×]\s*|\s+×\s*|\s+x\s+|\s+)(.+)$""", RegexOption.IGNORE_CASE)
-
-internal fun parseListRow(row: String): Pair<String,String>? {
-    val text = row.trim().trimStart('•').trim()
-    if (text.isEmpty() || Regex("""^[+-]\d""").containsMatchIn(text)) return null
-    val match = quantityPrefix.matchEntire(text)
-    val quantity = match?.groupValues?.get(1)?.replace(',', '.') ?: "1"
-    val product = match?.groupValues?.get(2)?.trim() ?: text
-    return if (runCatching { subtotal(quantity, 0) }.isSuccess && product.any(Char::isLetter)) product to quantity else null
-}
-
-internal fun estimateEntries(entries: List<ListEntry>, receipts: List<Receipt>, date: LocalDate): List<Long> {
-    val prices = receipts.filter { it.purchase.date <= date.toString() }.sortedByDescending { it.purchase.date }
-        .flatMap { it.lines.sortedBy { line -> line.position } }.distinctBy { it.product.trim().lowercase() }
-        .associate { it.product.trim().lowercase() to it.unitCents }
-    return entries.mapNotNull { entry -> prices[entry.product.trim().lowercase()]?.let { subtotal(entry.quantity,it) } }
-}
-internal data class FrequentProduct(val name: String, val purchases: Int, val lastDate: String)
-
-internal fun frequentProducts(entries: List<ListEntry>, receipts: List<Receipt>, date: LocalDate): List<FrequentProduct> {
-    val listed = entries.map { it.product.trim().lowercase() }.toSet()
-    val period = date.minusDays(89).toString()..date.toString()
-    val products = mutableMapOf<String, FrequentProduct>()
-    for (receipt in receipts.filter { it.purchase.date in period }.sortedByDescending { it.purchase.date }) {
-        val names = receipt.lines.map { it.product.trim() }.distinctBy { it.lowercase() }
-        for (name in names) {
-            val key = name.lowercase()
-            if (key in listed || key.isEmpty()) continue
-            val existing = products[key]
-            products[key] = existing?.copy(purchases = existing.purchases + 1)
-                ?: FrequentProduct(name, 1, receipt.purchase.date)
-        }
-    }
-    return products.values.filter { it.purchases >= 2 }
-        .sortedWith(compareByDescending<FrequentProduct> { it.purchases }.thenByDescending { it.lastDate }.thenBy { it.name })
-        .take(5)
-}
 @Composable
-internal fun ShoppingLists() {
-    val dao = LocalShopping.current
-    val lists by remember(dao) { dao.shoppingLists() }.collectAsState(emptyList())
-    val scope = rememberCoroutineScope()
+internal fun ShoppingLists(model: ListsViewModel, purchases: PurchasesViewModel) {
+    val lists by model.lists.collectAsStateWithLifecycle()
+    var error by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     val current = lists.find { it.id == selected }
@@ -73,23 +39,25 @@ internal fun ShoppingLists() {
             OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Nombre de la lista") })
             Button(enabled = name.isNotBlank(), onClick = {
                 val list = ShoppingList(id(), name.trim())
-                name = ""
-                scope.launch { dao.createList(list); selected = list.id }
+                model.create(list) { saved ->
+                    if (saved) { name = ""; error = ""; selected = list.id } else error = "No se pudo crear la lista."
+                }
             }) { Text("Crear lista") }
+            if (error.isNotEmpty()) Text(error,color = MaterialTheme.colorScheme.error)
             lists.forEach { TextButton(onClick = { selected = it.id }) { Text(it.name) } }
         } else key(current.id) {
             Text(current.name, style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { selected = "" }) { Text("Ver todas las listas") }
-            ListContents(current.id, dao)
+            ListContents(current.id, model, purchases)
         }
     }
 }
 
 @Composable
-private fun ListContents(listId: String, dao: ShoppingDao) {
-    val entries by remember(dao,listId) { dao.listEntries(listId) }.collectAsState(emptyList())
-    val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
-    val scope = rememberCoroutineScope()
+private fun ListContents(listId: String, model: ListsViewModel, purchases: PurchasesViewModel) {
+    val entries by remember(model,listId) { model.entries(listId) }.collectAsStateWithLifecycle(emptyList())
+    val receipts by purchases.receipts.collectAsStateWithLifecycle()
+    var busy by remember { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var source by rememberSaveable { mutableStateOf("") }
@@ -122,7 +90,9 @@ private fun ListContents(listId: String, dao: ShoppingDao) {
     if (entries.isNotEmpty()) CompareBasket(entries, receipts, date)
     if (entries.any { !it.bought }) StoreSuggestions(entries, receipts, date)
     entries.forEach { entry ->
-        Row(Modifier.toggleable(entry.bought, role = Role.Checkbox) { scope.launch { dao.markEntry(entry.id,it) } }) {
+        Row(Modifier.toggleable(entry.bought, role = Role.Checkbox) { bought ->
+            model.mark(entry.id,bought) { saved -> error = if (saved) "" else "No se pudo actualizar el artículo." }
+        }) {
             Checkbox(entry.bought,null)
             Text("${entry.quantity} × ${entry.product}")
         }
@@ -155,28 +125,34 @@ private fun ListContents(listId: String, dao: ShoppingDao) {
     if (source.isNotEmpty()) Text("Leyendo foto…")
     OutlinedTextField(draft,{ draft = it; error = "" }, label = { Text("Cantidad y producto") }, supportingText = { Text("Un artículo por línea. Ejemplo: 2 x Arroz 1 kg") })
     if (error.isNotEmpty()) Text(error)
-    Button(enabled = draft.isNotBlank() && source.isEmpty(), onClick = {
+    Button(enabled = !busy && draft.isNotBlank() && source.isEmpty(), onClick = {
         val rows = draft.lines().filter(String::isNotBlank).map(::parseListRow)
         val target = editing
         if (rows.any { it == null } || (target != null && rows.size != 1)) {
             error = "Revisa el nombre y la cantidad de cada artículo."
         } else {
             val values = rows.filterNotNull()
-            scope.launch {
-                if (target == null) dao.addEntries(values.map { (product, qty) -> ListEntry(id(),listId,product,qty) })
-                else dao.editEntry(target,values.single().first,values.single().second)
+            val submitted = draft
+            busy = true
+            val result = { saved: Boolean ->
+                busy = false
+                if (saved) {
+                    // Text added while saving stays in the draft.
+                    draft = draft.removePrefix(submitted).trimStart()
+                    editing = null; error = ""
+                } else error = "No se pudieron guardar los artículos. El borrador sigue aquí."
             }
-            editing = null; draft = ""; error = ""
+            if (target == null) model.add(values.map { (product, qty) -> ListEntry(id(),listId,product,qty) },result)
+            else model.edit(target,values.single().first,values.single().second,result)
         }
     }) { Text(if (editing == null) "Agregar artículos" else "Guardar corrección") }
     if (editing != null) TextButton(onClick = { editing = null; draft = ""; error = "" }) { Text("Cancelar edición") }
 }
 
-
-
-
-
-
-
-
-
+@Composable
+internal fun DictateListButton(onText: (String) -> Unit, onError: (String) -> Unit) {
+    SpeechInputButton("Dictar artículos", "Por ejemplo: dos panes, siguiente artículo, tres manzanas", { transcript ->
+        val rows = dictatedRows(transcript)
+        if (rows.isNotBlank()) onText(rows) else onError("No se entendió el dictado. Intenta otra vez.")
+    }, onError)
+}

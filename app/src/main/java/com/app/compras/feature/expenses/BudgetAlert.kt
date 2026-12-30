@@ -1,4 +1,4 @@
-package com.app.compras.navigation
+package com.app.compras.feature.expenses
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import com.app.compras.core.designsystem.*
+import com.app.compras.domain.shopping.*
 import com.app.compras.feature.settings.SaveStatus
 
 internal fun budgetAlert(limit: Long, spent: Long): String? {

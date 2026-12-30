@@ -10,14 +10,19 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.compras.core.designsystem.ComprasTheme
 import com.app.compras.domain.model.UserSettings
+import com.app.compras.feature.expenses.ExpensesViewModel
+import com.app.compras.feature.lists.ListsViewModel
+import com.app.compras.feature.purchases.PurchasesViewModel
 import com.app.compras.feature.settings.*
 import com.app.compras.navigation.ComprasApp
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @javax.inject.Inject lateinit var database: com.app.compras.data.local.ComprasDatabase
     private val viewModel: AppViewModel by viewModels()
+    private val purchases: PurchasesViewModel by viewModels()
+    private val expenses: ExpensesViewModel by viewModels()
+    private val lists: ListsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,10 +34,8 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val status by viewModel.saveStatus.collectAsStateWithLifecycle()
             ComprasTheme((state as? AppState.Ready)?.settings ?: UserSettings()) {
-                androidx.compose.runtime.CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides database.shoppingDao()) {
-                ComprasApp(state, status, viewModel::retry, viewModel::completeTutorial,
+                ComprasApp(purchases, expenses, lists, state, status, viewModel::retry, viewModel::completeTutorial,
                     viewModel::saveProfile, viewModel::setTypography, viewModel::clearStatus, viewModel::setBudgetAlerts)
-                }
             }
         }
     }

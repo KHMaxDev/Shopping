@@ -1,6 +1,6 @@
 package com.app.compras
 
-import com.app.compras.navigation.removeStaleTicketPhotos
+import com.app.compras.feature.scan.removeStaleTicketPhotos
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
