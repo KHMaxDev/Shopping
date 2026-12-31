@@ -16,20 +16,20 @@ internal fun parseListRow(row: String): Pair<String,String>? {
 
 internal fun estimateEntries(entries: List<ListEntry>, receipts: List<Receipt>, date: LocalDate): List<Long> {
     val prices = receipts.filter { it.purchase.date <= date.toString() }.sortedByDescending { it.purchase.date }
-        .flatMap { it.lines.sortedBy { line -> line.position } }.distinctBy { it.product.trim().lowercase() }
-        .associate { it.product.trim().lowercase() to it.unitCents }
-    return entries.mapNotNull { entry -> prices[entry.product.trim().lowercase()]?.let { subtotal(entry.quantity,it) } }
+        .flatMap { it.lines.sortedBy { line -> line.position } }.distinctBy { productKey(it.product) }
+        .associate { productKey(it.product) to it.unitCents }
+    return entries.mapNotNull { entry -> prices[productKey(entry.product)]?.let { subtotal(entry.quantity,it) } }
 }
 internal data class FrequentProduct(val name: String, val purchases: Int, val lastDate: String)
 
 internal fun frequentProducts(entries: List<ListEntry>, receipts: List<Receipt>, date: LocalDate): List<FrequentProduct> {
-    val listed = entries.map { it.product.trim().lowercase() }.toSet()
+    val listed = entries.map { productKey(it.product) }.toSet()
     val period = date.minusDays(89).toString()..date.toString()
     val products = mutableMapOf<String, FrequentProduct>()
     for (receipt in receipts.filter { it.purchase.date in period }.sortedByDescending { it.purchase.date }) {
-        val names = receipt.lines.map { it.product.trim() }.distinctBy { it.lowercase() }
+        val names = receipt.lines.map { it.product.trim() }.filterNot(::isOtherProducts).distinctBy(::productKey)
         for (name in names) {
-            val key = name.lowercase()
+            val key = productKey(name)
             if (key in listed || key.isEmpty()) continue
             val existing = products[key]
             products[key] = existing?.copy(purchases = existing.purchases + 1)
@@ -60,3 +60,11 @@ internal fun dictatedRows(text: String): String = itemSeparator.split(text)
         val quantity = spokenQuantities[parts.first().lowercase()]
         if (quantity != null && parts.size == 2) "$quantity x ${parts.last()}" else row
     }
+
+internal data class PendingList(val list: ShoppingList, val pending: List<ListEntry>)
+
+/** The newest list that still has something to buy. [lists] come newest first. */
+internal fun currentList(lists: List<ShoppingList>, entries: List<ListEntry>): PendingList? {
+    val pending = entries.filterNot { it.bought }.groupBy { it.listId }
+    return lists.firstOrNull { it.id in pending }?.let { PendingList(it, pending.getValue(it.id)) }
+}

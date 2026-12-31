@@ -1,4 +1,4 @@
-INSTRUMENTATION_STATUS: class=com.app.compras.DeviceFoundationTest
+﻿INSTRUMENTATION_STATUS: class=com.app.compras.DeviceFoundationTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=7
@@ -100,7 +100,7 @@ INSTRUMENTATION_STATUS: test=bundledModelReadsPrintedTicket
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 42.25
+Time: 58.066
 
 OK (7 tests)
 

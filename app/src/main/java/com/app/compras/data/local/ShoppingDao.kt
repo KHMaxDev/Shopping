@@ -45,6 +45,7 @@ data class ListEntry(@PrimaryKey val id: String, val listId: String, val product
 abstract class ShoppingDao {
     @Query("SELECT * FROM ShoppingList ORDER BY rowid DESC") abstract fun shoppingLists(): Flow<List<ShoppingList>>
     @Query("SELECT * FROM ListEntry WHERE listId = :listId ORDER BY rowid") abstract fun listEntries(listId: String): Flow<List<ListEntry>>
+    @Query("SELECT * FROM ListEntry ORDER BY rowid") abstract fun allEntries(): Flow<List<ListEntry>>
     @Insert abstract suspend fun createList(value: ShoppingList)
     @Insert abstract suspend fun addEntries(values: List<ListEntry>)
     @Query("UPDATE ListEntry SET bought = :bought WHERE id = :id") abstract suspend fun markEntry(id: String, bought: Boolean)
@@ -71,6 +72,11 @@ abstract class ShoppingDao {
         require(lines.isEmpty() || lines.sumOf { subtotal(it.quantity,it.unitCents) } == value.cents)
         insertPurchase(value)
         insertLines(lines)
+    }
+    /** Saves the purchase and marks its list entries, or does neither. */
+    @Transaction open suspend fun saveAndMark(value: Purchase, lines: List<PurchaseLine>, bought: List<String>) {
+        save(value, lines)
+        bought.forEach { markEntry(it, true) }
     }
 }
 

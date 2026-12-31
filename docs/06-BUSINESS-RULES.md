@@ -14,4 +14,9 @@ Decisiones operativas propuestas:
 - Un presupuesto semanal, quincenal, mensual o anual rige desde el periodo en que se guarda hasta que otro lo cambie. Modificarlo no altera periodos anteriores, y corregir un periodo pasado no altera los siguientes. El diario vale solo para su fecha. Los guardados sin fecha por versiones anteriores siguen vigentes hasta el primer cambio.
 - Importes: la coma con tres cifras separa miles (`1,234.50`); con una o dos cifras es decimal (`12,50`).
 - Posible duplicado: mismo hash o coincidencia de tienda, fecha y total; es advertencia, no rechazo definitivo. El usuario puede confirmar compra distinta.
+- Guardar una compra marca en la lista los productos relacionados, en la misma transacción. Un nombre distinto del ticket solo se relaciona si la persona responde «Sí»; un artículo de la lista corresponde como máximo a un producto. Corregir o eliminar la compra no desmarca la lista.
+- Un ticket sin fecha o tienda legible obliga a indicarlas; no se supone la fecha de hoy.
+- Si los productos de un ticket no suman el total, no se guarda hasta corregirlos, añadir «Otros productos» por la diferencia o guardar solo el total. «Otros productos» no se compara ni se sugiere.
+- El resumen de una compra compara cada producto con el último precio de las demás sucursales en los 90 días anteriores a la compra, con su fecha. La diferencia usa la cantidad comprada. Un precio de $0.00 no se ofrece como más barato. Las sugerencias por tienda de la lista siguen en 7 días.
+- Los nombres se comparan sin mayúsculas, acentos, espacios repetidos ni espacio entre número y unidad; la ñ y la presentación sí cuentan.
 - Marcar una lista como comprada no crea gasto automáticamente. Estimado usa cantidades y precios comparables conocidos; mostrar cobertura N/M y subtotal conocido cuando falten precios, nunca tratar faltantes como cero.

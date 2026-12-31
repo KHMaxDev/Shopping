@@ -13,6 +13,7 @@ import androidx.core.content.FileProvider
 import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.domain.shopping.*
+import com.app.compras.feature.lists.ListsViewModel
 import com.app.compras.feature.purchases.*
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
@@ -28,7 +29,7 @@ internal fun removeStaleTicketPhotos(directory: File,keep: String,before: Long) 
 }
 
 @Composable
-internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () -> Unit,done: () -> Unit) {
+internal fun ScanTicket(purchases: PurchasesViewModel,lists: ListsViewModel,listId: String,back: () -> Unit,done: (String) -> Unit) {
     val context = LocalContext.current
     val res = LocalResources.current
     val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
@@ -92,24 +93,25 @@ internal fun ScanTicket(purchases: PurchasesViewModel,home: () -> Unit,back: () 
     }
     if (raw.isNotEmpty()) {
         val scan = remember(raw,hash) { parseTicket(raw,hash) }
-        PurchaseForm(purchases,scan = scan,home = home,back = back,done = done)
+        PurchaseForm(purchases,lists,scan = scan,listId = listId,back = back,done = done)
     } else Page {
-        Text(stringResource(R.string.escanear_ticket),style = MaterialTheme.typography.headlineMedium)
-        if (source.isNotEmpty()) Text(stringResource(R.string.leyendo_ticket))
+        BackButton(back)
+        PageHeading(stringResource(R.string.escanear_ticket))
+        ErrorText(error)
+        if (source.isNotEmpty()) { CircularProgressIndicator(); Text(stringResource(R.string.leyendo_ticket)) }
         else {
-            SelectValue(stringResource(R.string.zona_de_la_foto),region,listOf("Completa","Ticket izquierdo","Ticket derecho")) { region = it }
-            Button(onClick = {
+            Text(stringResource(R.string.foto_ayuda))
+            PrimaryButton(stringResource(R.string.tomar_foto),drawable = R.drawable.ic_camera,onClick = {
                 try {
                     val directory = File(context.cacheDir,"ticket-camera").apply { mkdirs() }
                     val file = File.createTempFile("foto-", ".jpg",directory)
                     cameraPath = file.absolutePath
                     camera.launch(FileProvider.getUriForFile(context,context.packageName + ".ticketimages",file))
                 } catch (e: Exception) { error = res.getString(R.string.no_se_pudo_abrir_la_camara) }
-            }) { Text(stringResource(R.string.tomar_foto)) }
-            OutlinedButton(onClick = { gallery.launch("image/*") }) { Text(stringResource(R.string.importar_foto)) }
+            })
+            SecondaryButton(stringResource(R.string.importar_foto),{ gallery.launch("image/*") })
+            SelectValue(stringResource(R.string.zona_de_la_foto),region,listOf("Completa","Ticket izquierdo","Ticket derecho")) { region = it }
         }
-        if (error.isNotEmpty()) Text(error)
-        TextButton(onClick = back) { Text(stringResource(R.string.volver)) }
     }
 }
 

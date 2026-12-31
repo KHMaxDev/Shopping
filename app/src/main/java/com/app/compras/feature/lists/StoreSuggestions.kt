@@ -2,7 +2,6 @@ package com.app.compras.feature.lists
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
@@ -16,9 +15,7 @@ import java.time.LocalDate
 @Composable
 internal fun StoreSuggestions(entries: List<ListEntry>, receipts: List<Receipt>, date: LocalDate) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { expanded = !expanded }) {
-        Text(if (expanded) stringResource(R.string.ocultar_sugerencias_por_tienda) else stringResource(R.string.donde_comprar_los_pendientes))
-    }
+    SecondaryButton(stringResource(if (expanded) R.string.ocultar_sugerencias_por_tienda else R.string.donde_comprar_los_pendientes),{ expanded = !expanded })
     if (!expanded) return
     val choices = remember(entries,receipts,date) { storeChoices(entries,receipts,date) }
     Text(stringResource(R.string.ultimo_precio_por_sucursal_registrado_entre,date.minusDays(7),date))
@@ -49,9 +46,7 @@ internal fun StoreSuggestions(entries: List<ListEntry>, receipts: List<Receipt>,
 @Composable
 internal fun CompareBasket(entries: List<ListEntry>, receipts: List<Receipt>, date: LocalDate) {
     var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { open = !open }) {
-        Text(if (open) stringResource(R.string.ocultar_comparacion_de_la_lista) else stringResource(R.string.comparar_lista_completa_por_sucursal))
-    }
+    SecondaryButton(stringResource(if (open) R.string.ocultar_comparacion_de_la_lista else R.string.comparar_lista_completa_por_sucursal),{ open = !open })
     if (!open) return
     val baskets = remember(entries,receipts,date) { basketPrices(entries,receipts,date) }
     Text(stringResource(R.string.incluye_los_articulos_marcados_como_comprados,date.minusDays(7),date))

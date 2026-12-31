@@ -1,6 +1,6 @@
 # Mis compras — planeación del MVP Android
 
-Las fases 3 (tickets), 4 (listas y comparación) y 5 (dictado, alertas y consultas) están implementadas en local, con validación en teléfono pendiente. Desde Inicio se pueden registrar compras en MXN. Desde Gastos se pueden registrar ingresos y gastos diarios, corregir movimientos y consultar periodos anteriores. La semana muestra el detalle por día y el mes lo agrupa por semanas. Las compras se incorporan automáticamente al gasto. Los límites diarios se guardan por fecha.
+Las fases 3 (tickets), 4 (listas y comparación) y 5 (dictado, alertas y consultas) están implementadas en local, con validación en teléfono pendiente. Desde Inicio se abre la lista pendiente y se anota la compra, con ticket o a mano; al guardarla se ve el desglose, dónde costó menos y cuánto queda del presupuesto. Desde Gastos se pueden registrar ingresos y gastos diarios, corregir movimientos y consultar periodos anteriores. La semana muestra el detalle por día y el mes lo agrupa por semanas. Las compras se incorporan automáticamente al gasto. Los límites diarios se guardan por fecha.
 
 ## Ejecutar el proyecto
 

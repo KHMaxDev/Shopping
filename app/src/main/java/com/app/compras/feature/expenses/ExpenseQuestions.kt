@@ -19,20 +19,16 @@ internal fun ExpenseQuestions(history: List<Receipt>, movements: List<Movement>)
     var question by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf("") }
-    TextButton(onClick = { open = !open }) {
-        Text(if (open) stringResource(R.string.cerrar_consulta) else stringResource(R.string.preguntar_por_mis_gastos))
-    }
+    SecondaryButton(stringResource(if (open) R.string.cerrar_consulta else R.string.preguntar_por_mis_gastos),{ open = !open })
     if (!open) return
-    OutlinedTextField(question,{ question = it; submitted = ""; error = "" },
-        label = { Text(stringResource(R.string.pregunta_sobre_tus_gastos)) },
-        supportingText = { Text(stringResource(R.string.ejemplo_cuanto_gaste_esta_semana)) }, singleLine = true)
+    Field(stringResource(R.string.pregunta_sobre_tus_gastos),question,hint = stringResource(R.string.ejemplo_cuanto_gaste_esta_semana)) { question = it; submitted = ""; error = "" }
     SpeechInputButton(stringResource(R.string.dictar_pregunta), stringResource(R.string.cuanto_gaste_este_mes), { text ->
         question = text
         submitted = text
         error = ""
     }, { error = it })
-    Button(enabled = question.isNotBlank(),onClick = { submitted = question; error = "" }) { Text(stringResource(R.string.consultar)) }
-    if (error.isNotBlank()) Text(error)
+    SecondaryButton(stringResource(R.string.consultar),{ submitted = question; error = "" },enabled = question.isNotBlank())
+    ErrorText(error)
     if (submitted.isBlank()) return
     val range = expenseQueryRange(submitted,today())
     if (range == null) {

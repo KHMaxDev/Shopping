@@ -1,6 +1,7 @@
 package com.app.compras
 
 import android.app.Application
+import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.room.Room
@@ -36,7 +37,7 @@ class ListDraftTest {
                     local.addEntries(values)
                 }
             })
-            compose.setContent { ComprasTheme { ShoppingLists(models.lists,models.purchases) } }
+            compose.setContent { ComprasTheme { var selected by remember { mutableStateOf("") }; ShoppingLists(models.lists,models.purchases,selected,{ selected = it }) {} } }
             waitFor("Casa")
             compose.onNodeWithText("Casa").performClick()
             compose.onNodeWithText("Cantidad y producto").performScrollTo().performTextInput("2 x Arroz")

@@ -46,7 +46,7 @@ internal fun PriceHistory(purchases: PurchasesViewModel) {
     val query = product.trim()
     val observations = remember(receipts,selected,query) {
         receipts.filter { selected == allStores || storeLabel(it.purchase) == selected }
-            .flatMap { receipt -> receipt.lines.sortedBy { it.position }.filter { it.product.contains(query,true) }.map { PriceRow(receipt.purchase,it) } }
+            .flatMap { receipt -> receipt.lines.sortedBy { it.position }.filter { it.product.contains(query,true) && !isOtherProducts(it.product) }.map { PriceRow(receipt.purchase,it) } }
     }
     val comparisons = remember(observations,today) {
         observations.filter { it.purchase.date <= today.toString() }
@@ -65,7 +65,7 @@ internal fun PriceHistory(purchases: PurchasesViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 val all = stringResource(R.string.todos_los_establecimientos)
                 SelectValue(stringResource(R.string.establecimiento),selected.ifEmpty { all },listOf(all) + stores) { selected = if (it == all) allStores else it }
-                OutlinedTextField(product,{ product = it },singleLine = true,label = { Text(stringResource(R.string.producto_marca_o_presentacion)) })
+                Field(stringResource(R.string.producto_marca_o_presentacion),product) { product = it }
                 if (observations.isEmpty()) Text(stringResource(R.string.sin_precios_registrados_para_esta_seleccion))
             }
         }
@@ -76,15 +76,15 @@ internal fun PriceHistory(purchases: PurchasesViewModel) {
             items(offers,key = { "offer/" + it.key },contentType = { "row" }) { row ->
                 val quote = row.quote!!
                 val normalized = quote.cents.movePointLeft(2).setScale(2,RoundingMode.HALF_UP)
-                Column {
-                    Text("${row.line.product} · $$normalized/${quote.unit}")
+                Panel {
+                    AmountRow(row.line.product,"$$normalized/${quote.unit}")
                     Text(observationText(row.purchase,today))
                 }
             }
         }
         if (observations.isNotEmpty()) item(key = "history") { Text(stringResource(R.string.historial_de_precios),style = MaterialTheme.typography.titleLarge) }
         items(observations,key = { it.key },contentType = { "row" }) { row ->
-            Column {
+            Panel {
                 Text(stringResource(R.string.por_unidad,row.line.product,money(row.line.unitCents)),style = MaterialTheme.typography.titleMedium)
                 Text(observationText(row.purchase,today))
             }

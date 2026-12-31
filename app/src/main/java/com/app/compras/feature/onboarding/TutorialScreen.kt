@@ -26,13 +26,9 @@ fun TutorialScreen(replay: Boolean, status: SaveStatus, onDone: () -> Unit) {
         PageTitle(stringResource(titles[step]), stringResource(bodies[step]))
         InfoCard(stringResource(R.string.local_label), stringResource(R.string.foundation_body))
         if (status == SaveStatus.ERROR) Text(stringResource(R.string.save_error), color = MaterialTheme.colorScheme.error)
-        Button(onClick = { if (step < 2) step++ else onDone() }, enabled = status != SaveStatus.SAVING,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(if (step < 2) R.string.next else if (replay) R.string.close_tutorial else R.string.start))
-        }
-        if (step > 0) OutlinedButton(onClick = { step-- }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.previous)) }
-        TextButton(onClick = onDone, enabled = status != SaveStatus.SAVING, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (replay) R.string.close_tutorial else R.string.skip))
-        }
+        PrimaryButton(stringResource(if (step < 2) R.string.next else if (replay) R.string.close_tutorial else R.string.start),
+            { if (step < 2) step++ else onDone() }, enabled = status != SaveStatus.SAVING)
+        if (step > 0) SecondaryButton(stringResource(R.string.previous), { step-- })
+        if (step < 2 || !replay) SecondaryButton(stringResource(if (replay) R.string.close_tutorial else R.string.skip), onDone, enabled = status != SaveStatus.SAVING)
     }
 }

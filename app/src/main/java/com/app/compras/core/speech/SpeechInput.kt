@@ -12,13 +12,12 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.app.compras.R
+import com.app.compras.core.designsystem.SecondaryButton
 
 @Composable
 internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -> Unit, onError: (String) -> Unit) {
@@ -119,17 +118,16 @@ internal fun SpeechInputButton(label: String, prompt: String, onText: (String) -
             latestError(res.getString(R.string.el_dictado_local_requiere_acceso_al))
         }
     }
-    OutlinedButton(enabled = !waiting, onClick = {
+    val text = when {
+        recognizer != null -> stringResource(R.string.escuchando_cancelar)
+        systemOption -> stringResource(R.string.usar_servicio_de_voz_del_telefono)
+        else -> label
+    }
+    SecondaryButton(text, enabled = !waiting, drawable = R.drawable.ic_mic, onClick = {
         if (recognizer != null) closeLocal()
         else if (!systemOption && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startLocal()
             else { waiting = true; permission.launch(Manifest.permission.RECORD_AUDIO) }
         } else launchSystem()
-    }) {
-        Text(when {
-            recognizer != null -> stringResource(R.string.escuchando_cancelar)
-            systemOption -> stringResource(R.string.usar_servicio_de_voz_del_telefono)
-            else -> label
-        })
-    }
+    })
 }

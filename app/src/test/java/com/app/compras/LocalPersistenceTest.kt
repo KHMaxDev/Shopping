@@ -77,6 +77,23 @@ class LocalPersistenceTest {
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
+    @Test fun purchaseAndListMarksAreSavedTogetherOrNotAtAll() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, ComprasDatabase::class.java).build()
+        try {
+            val dao = database.shoppingDao()
+            dao.createList(ShoppingList("l","Casa"))
+            dao.addEntries(listOf(ListEntry("1","l","Arroz","1"),ListEntry("2","l","Pan","1")))
+            val purchase = Purchase("a","Mercado","2026-12-30",1000)
+            try { dao.saveAndMark(purchase,listOf(PurchaseLine("a",0,"Arroz","1",999)),listOf("1")); fail("Expected validation") }
+            catch (_: IllegalArgumentException) { }
+            assertTrue(dao.receipts().first().isEmpty())
+            assertTrue(dao.allEntries().first().none { it.bought })
+            dao.saveAndMark(purchase,listOf(PurchaseLine("a",0,"Arroz","1",1000)),listOf("1"))
+            assertEquals(1,dao.receipts().first().size)
+            assertEquals(listOf("1"),dao.allEntries().first().filter { it.bought }.map { it.id })
+        } finally { database.close() }
+    }
+
     @Test fun invalidNameDoesNotOverwriteExistingProfile() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(context, ComprasDatabase::class.java).build()
         try {

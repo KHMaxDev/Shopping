@@ -15,7 +15,7 @@ import javax.inject.Inject
 class PurchasesViewModel @Inject constructor(private val repository: ShoppingRepository) : ViewModel() {
     val receipts = repository.receipts.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
 
-    fun add(purchase: Purchase,lines: List<PurchaseLine>,result: (Boolean) -> Unit) = write(result) { repository.addPurchase(purchase,lines) }
+    fun add(purchase: Purchase,lines: List<PurchaseLine>,bought: List<String>,result: (Boolean) -> Unit) = write(result) { repository.addPurchase(purchase,lines,bought) }
     fun replace(purchase: Purchase,lines: List<PurchaseLine>,result: (Boolean) -> Unit) = write(result) { repository.replacePurchase(purchase,lines) }
     fun remove(id: String,result: (Boolean) -> Unit) = write(result) { repository.removePurchase(id) }
 }

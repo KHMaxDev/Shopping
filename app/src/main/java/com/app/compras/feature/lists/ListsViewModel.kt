@@ -13,6 +13,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ListsViewModel @Inject constructor(private val repository: ShoppingRepository) : ViewModel() {
     val lists = repository.lists.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+    val entries = repository.allEntries.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
 
     fun entries(listId: String) = repository.entries(listId)
     fun create(value: ShoppingList,result: (Boolean) -> Unit) = write(result) { repository.createList(value) }
