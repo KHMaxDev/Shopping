@@ -1,6 +1,6 @@
 package com.app.compras
 
-import com.app.compras.navigation.parseTicket
+import com.app.compras.domain.shopping.parseTicket
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -37,5 +37,23 @@ class TicketParserTest {
         assertEquals("",ticket.store)
         assertEquals("",ticket.total)
     }
-}
 
+    @Test fun thousandsSeparatorIsReadInItemsUnitPricesAndTotal() {
+        val ticket = parseTicket("Mercado Centro\n28/11/2026\nPantalla $1,299.00\n2 x Silla 1,050.50 2,101.00\nTOTAL $3,400.00","abc")
+        assertEquals(listOf("Pantalla","Silla"),ticket.lines.map { it.product })
+        assertEquals(listOf(129900L,105050L),ticket.lines.map { it.unitCents })
+        assertEquals("3,400.00",ticket.total)
+        assertEquals(340000L,com.app.compras.data.local.amount(ticket.total))
+    }
+
+    @Test fun amountAcceptsThousandsAndDecimalCommaButRejectsBadGrouping() {
+        fun amount(text: String) = com.app.compras.data.local.amount(text)
+        assertEquals(123450L,amount("1,234.50"))
+        assertEquals(123400L,amount("1,234"))
+        assertEquals(123456789L,amount("1,234,567.89"))
+        assertEquals(1250L,amount("12,50"))
+        assertEquals(1250L,amount("12.50"))
+        assertEquals(123450L,amount("1234.50"))
+        listOf("12,34.50","1,23,456","1,2345","0,123",",123","1.234,50","").forEach { assertNull(it,amount(it)) }
+    }
+}

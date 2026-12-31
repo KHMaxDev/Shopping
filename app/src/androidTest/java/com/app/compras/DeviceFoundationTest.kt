@@ -69,6 +69,7 @@ class DeviceFoundationTest {
         instrumentation.addMonitor(monitor)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.onNodeWithText("Anotar mi compra").performScrollTo().performClick()
                 compose.onNodeWithText("Escanear ticket").performClick()
                 scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
                 android.os.SystemClock.sleep(5500)
@@ -108,6 +109,7 @@ class DeviceFoundationTest {
                 compose.onNodeWithText("Listas",useUnmergedTree = true).performClick()
                 compose.onNodeWithText("Nombre de la lista").performTextInput(listName)
                 compose.onNodeWithText("Crear lista").performScrollTo().performClick()
+                compose.onNodeWithText("Otras formas de añadir").performScrollTo().performClick()
                 compose.onNodeWithText("Importar foto de lista").performScrollTo().performClick()
                 val field = compose.onNode(hasSetTextAction())
                 compose.waitUntil(60_000) {
@@ -134,7 +136,7 @@ class DeviceFoundationTest {
 
     @Test fun keyboardRotationAndRecreationKeepProfile() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithText("Personalizar mi perfil").performClick()
+            compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
             val input = compose.onNodeWithText("¿Cómo te llamas? (opcional)")
             input.performClick().performTextInput("Prueba dispositivo")
             compose.waitUntil(10_000) {

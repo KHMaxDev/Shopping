@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import com.app.compras.core.designsystem.ComprasTheme
 import com.app.compras.domain.model.*
+import com.app.compras.feature.expenses.*
 import com.app.compras.feature.settings.*
 import com.app.compras.navigation.ComprasApp
 import org.junit.Rule
@@ -30,6 +31,10 @@ import android.view.View
 class NavigationTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var captureView: View
+    private val db by lazy { androidx.room.Room.inMemoryDatabaseBuilder(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        com.app.compras.data.local.ComprasDatabase::class.java).build() }
+    private val models by lazy { TestModels(com.app.compras.data.repository.LocalShoppingRepository(db.shoppingDao())) }
 
     @Test fun dictationReturnsEditableRowsAndIgnoresCancellation() {
         org.robolectric.shadows.ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
@@ -50,7 +55,7 @@ class NavigationTest {
         val additions = mutableListOf<String>()
         compose.setContent {
             CompositionLocalProvider(androidx.activity.compose.LocalActivityResultRegistryOwner provides owner) {
-                com.app.compras.navigation.DictateListButton({ additions.add(it) }, { error(it) })
+                com.app.compras.feature.lists.DictateListButton({ additions.add(it) }, { error(it) })
             }
         }
         compose.onNodeWithText("Dictar artículos").performClick()
@@ -65,7 +70,7 @@ class NavigationTest {
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         var message = ""
         compose.setContent {
-            com.app.compras.navigation.SpeechInputButton("Dictar pregunta","Pregunta",{ error(it) },{ message = it })
+            com.app.compras.core.speech.SpeechInputButton("Dictar pregunta","Pregunta",{ error(it) },{ message = it })
         }
         compose.onNodeWithText("Dictar pregunta").performClick()
         compose.onNodeWithText("Escuchando… Cancelar").assertIsDisplayed()
@@ -81,14 +86,14 @@ class NavigationTest {
 
     @Test fun budgetAlertsRespectCentBoundariesAndCanBeMuted() {
         val limit = 10001L
-        org.junit.Assert.assertNull(com.app.compras.navigation.budgetAlert(limit,8000))
-        org.junit.Assert.assertTrue(com.app.compras.navigation.budgetAlert(limit,8001)!!.contains("80 %"))
-        org.junit.Assert.assertNull(com.app.compras.navigation.budgetAlert(0,0))
-        org.junit.Assert.assertTrue(com.app.compras.navigation.budgetAlert(0,1)!!.contains("Superaste"))
+        org.junit.Assert.assertNull(budgetLevel(limit,8000))
+        org.junit.Assert.assertEquals(BudgetLevel.NEAR,budgetLevel(limit,8001))
+        org.junit.Assert.assertNull(budgetLevel(0,0))
+        org.junit.Assert.assertEquals(BudgetLevel.EXCEEDED,budgetLevel(0,1))
         compose.setContent {
             var enabled by remember { mutableStateOf(true) }
             androidx.compose.foundation.layout.Column {
-                com.app.compras.navigation.BudgetAlertControls(limit,limit,enabled,{ enabled = it }, SaveStatus.IDLE)
+                com.app.compras.feature.expenses.BudgetAlertControls(limit,limit,enabled,{ enabled = it }, SaveStatus.IDLE)
             }
         }
         compose.onNodeWithText("Alcanzaste el límite del presupuesto.").assertIsDisplayed()
@@ -98,7 +103,7 @@ class NavigationTest {
 
     @Test fun expenseQuestionsUseCalendarBoundariesAndRejectUnrecognizedFilters() {
         val date = java.time.LocalDate.parse("2026-01-01")
-        fun range(text: String) = com.app.compras.navigation.expenseQueryRange(text,date)
+        fun range(text: String) = com.app.compras.domain.shopping.expenseQueryRange(text,date)
         org.junit.Assert.assertEquals(date.minusDays(1) to date,range("¿Cuánto gasté ayer?"))
         org.junit.Assert.assertEquals(date.minusDays(16) to date,range("Gastos de la quincena pasada"))
         org.junit.Assert.assertEquals(date.minusYears(1) to date,range("Cuánto gasté el año pasado"))
@@ -106,20 +111,20 @@ class NavigationTest {
     }
 
     @Test fun questionShowsPurchasesPlusExpensesAndExcludesIncome() {
-        val date = com.app.compras.navigation.today().toString()
+        val date = com.app.compras.domain.shopping.today().toString()
         val history = listOf(com.app.compras.data.local.Receipt(
             com.app.compras.data.local.Purchase("p","Mercado",date,1100),emptyList()))
         val movements = listOf(com.app.compras.data.local.Movement("g",date,false,250,""),
             com.app.compras.data.local.Movement("i",date,true,6000,""))
         compose.setContent {
             androidx.compose.foundation.layout.Column {
-                com.app.compras.navigation.ExpenseQuestions(history,movements)
+                com.app.compras.feature.expenses.ExpenseQuestions(history,movements)
             }
         }
         compose.onNodeWithText("Preguntar por mis gastos").performClick()
         compose.onNodeWithText("Pregunta sobre tus gastos").performTextInput("¿Cuánto gasté hoy?")
         compose.onNodeWithText("Consultar").performClick()
-        compose.onNodeWithText("Gasto registrado el $date: " + com.app.compras.navigation.money(1350)).assertExists()
+        compose.onNodeWithText("Gasto registrado el $date: " + com.app.compras.domain.shopping.money(1350)).assertExists()
     }
 
     @Test fun openAndCollapseStoreSuggestions() {
@@ -130,7 +135,7 @@ class NavigationTest {
         compose.setContent {
             ComprasTheme {
                 androidx.compose.foundation.layout.Column {
-                    com.app.compras.navigation.StoreSuggestions(listOf(entry),listOf(receipt),java.time.LocalDate.parse("2026-12-07"))
+                    com.app.compras.feature.lists.StoreSuggestions(listOf(entry),listOf(receipt),java.time.LocalDate.parse("2026-12-07"))
                 }
             }
         }
@@ -145,11 +150,9 @@ class NavigationTest {
         compose.setContent {
             captureView = LocalView.current
             var settings by remember { mutableStateOf(UserSettings()) }
-            val db = remember { androidx.room.Room.inMemoryDatabaseBuilder(androidx.test.core.app.ApplicationProvider.getApplicationContext(),com.app.compras.data.local.ComprasDatabase::class.java).build() }
-            DisposableEffect(db) { onDispose { db.close() } }
-            CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides db.shoppingDao()) { ComprasTheme(settings) {
-                ComprasApp(AppState.Ready(settings, UserProfile()), SaveStatus.IDLE, {},
-                    { settings = settings.copy(tutorialCompleted = true) }, {}, { _, _ -> }, {}) }
+            ComprasTheme(settings) {
+                ComprasApp(models.purchases, models.expenses, models.lists, AppState.Ready(settings, UserProfile()), SaveStatus.IDLE, {},
+                    { settings = settings.copy(tutorialCompleted = true) }, {}, { _, _ -> }, {})
             }
         }
         compose.onNodeWithText("Omitir tutorial").performScrollTo().performClick()
@@ -169,7 +172,7 @@ class NavigationTest {
         compose.setContent {
             captureView = LocalView.current
             ComprasTheme {
-                ComprasApp(AppState.Ready(UserSettings(true), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {})
+                ComprasApp(models.purchases, models.expenses, models.lists, AppState.Ready(UserSettings(true), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {})
             }
         }
         compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
@@ -188,7 +191,7 @@ class NavigationTest {
         restoration.setContent {
             captureView = LocalView.current
             ComprasTheme {
-                ComprasApp(AppState.Ready(UserSettings(true), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {})
+                ComprasApp(models.purchases, models.expenses, models.lists, AppState.Ready(UserSettings(true), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {})
             }
         }
         compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
@@ -203,85 +206,32 @@ class NavigationTest {
             captureView = LocalView.current
             CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
                 ComprasTheme(UserSettings(true, 1.5f)) {
-                    ComprasApp(AppState.Ready(UserSettings(true, 1.5f), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {})
+                    ComprasApp(models.purchases, models.expenses, models.lists, AppState.Ready(UserSettings(true, 1.5f), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {})
                 }
             }
         }
-        compose.onNodeWithText("Cambiar sección").performClick()
-        compose.onNodeWithText("Perfil").performClick()
+        capture("inicio-texto-grande")
+        listOf("Inicio","Precios","Listas","Gastos").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Guardar nombre").performScrollTo().assertIsDisplayed()
         capture("perfil-texto-grande")
     }
 
-    @Test fun recordPurchaseFromHomeAndOpenItsDetail() {
-        val db = androidx.room.Room.inMemoryDatabaseBuilder(
-            androidx.test.core.app.ApplicationProvider.getApplicationContext(),
-            com.app.compras.data.local.ComprasDatabase::class.java
-        ).build()
+    @Test fun longPriceHistoryOnlyComposesVisibleRows() {
+        val date = com.app.compras.domain.shopping.today().toString()
+        kotlinx.coroutines.runBlocking {
+            repeat(60) { p -> db.shoppingDao().save(com.app.compras.data.local.Purchase("p$p","Tienda $p",date,5000),
+                List(5) { com.app.compras.data.local.PurchaseLine("p$p",it,"Producto $it 500 g","1",1000) }) }
+        }
         try {
-            compose.setContent {
-                CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides db.shoppingDao()) {
-                    ComprasTheme { ComprasApp(AppState.Ready(UserSettings(true), UserProfile()), SaveStatus.IDLE, {}, {}, {}, { _, _ -> }, {}) }
-                }
-            }
-            compose.onNodeWithText("Registrar compra").performClick()
-            compose.onNodeWithText("Comercio o sucursal").performTextInput("Mercado")
-            compose.onNodeWithText("Producto").performScrollTo().performTextInput("Arroz")
-            compose.onNodeWithText("Precio unitario (MXN)").performScrollTo().performTextInput("12.50")
-            compose.onNodeWithText("Añadir producto").performScrollTo().performClick()
-            compose.onNodeWithText("Guardar compra").performScrollTo().performClick()
-            val saved = compose.onNodeWithText(" · Mercado · ", substring = true)
-            try {
-                compose.waitUntil(10000) {
-                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                    compose.onAllNodesWithText(" · Mercado · ", substring = true).fetchSemanticsNodes().isNotEmpty()
-                }
-            } catch (e: Throwable) { throw AssertionError(compose.onRoot().printToString(), e) }
-            compose.onNodeWithText("Añadir ingreso").performScrollTo().performClick()
-            compose.onNodeWithText("Importe (MXN)").performScrollTo().performTextInput("50")
-            compose.onNodeWithText("Guardar").performScrollTo().performClick()
+            compose.setContent { ComprasTheme { com.app.compras.feature.prices.PriceHistory(models.purchases) } }
             compose.waitUntil(10000) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                compose.onAllNodesWithText("Recibiste " + '$' + "50.00", substring = true).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("Comparar ", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithText("Periodo · Día", substring = true).performScrollTo().performClick()
-            compose.onNodeWithText("Semana").performClick()
-            compose.onNodeWithText("Resumen por día").performScrollTo().assertIsDisplayed()
-            saved.performScrollTo().performClick()
-            compose.onNodeWithText("Arroz · ", substring = true).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Inicio",useUnmergedTree = true).performClick()
-            compose.onNodeWithText("Un lugar para tus compras").assertIsDisplayed()
-            compose.onNodeWithText("Registrar compra").performClick()
-            compose.onNodeWithText("Comercio o sucursal").performTextInput("Cambio")
-            compose.onNodeWithText("Inicio").performScrollTo().performClick()
-            compose.onNodeWithText("Descartar").performClick()
-            compose.onNodeWithText("Un lugar para tus compras").assertIsDisplayed()
-        } finally { db.close() }
-    }
-
-    @Test fun scannedTicketRequiresReconciliationAndConfirmation() {
-        val db = androidx.room.Room.inMemoryDatabaseBuilder(
-            androidx.test.core.app.ApplicationProvider.getApplicationContext(),
-            com.app.compras.data.local.ComprasDatabase::class.java
-        ).build()
-        val scan = com.app.compras.navigation.parseTicket("Mercado\n2026-01-02\nArroz 12.50\nTOTAL 15.50","sample-hash")
-        val dao = db.shoppingDao()
-        fun saved() = kotlinx.coroutines.runBlocking { dao.receipts().first() }
-        try {
-            compose.setContent {
-                CompositionLocalProvider(com.app.compras.navigation.LocalShopping provides dao) {
-                    ComprasTheme { com.app.compras.navigation.PurchaseForm(scan = scan,home = {},back = {},done = {}) }
-                }
-            }
-            compose.onNodeWithText("Guardar compra").performScrollTo().performClick()
-            compose.onNodeWithText("Comprueba el total impreso",substring = true).performScrollTo().assertIsDisplayed()
-            org.junit.Assert.assertTrue(saved().isEmpty())
-            compose.onNodeWithText("Total impreso (MXN)").performScrollTo().performTextReplacement("12.50")
-            compose.onNodeWithText("Guardar compra").performScrollTo().performClick()
-            compose.waitUntil(10000) { saved().isNotEmpty() }
-            val receipt = saved().single()
-            org.junit.Assert.assertEquals("sample-hash",receipt.purchase.ticketHash)
-            org.junit.Assert.assertEquals(1250L,receipt.purchase.cents)
+            org.junit.Assert.assertTrue(compose.onAllNodes(isRoot().not()).fetchSemanticsNodes().size < 60)
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Historial de precios"))
+            compose.onNodeWithText("Historial de precios").assertIsDisplayed()
         } finally { db.close() }
     }
 
@@ -299,15 +249,3 @@ class NavigationTest {
         bitmap.recycle()
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-

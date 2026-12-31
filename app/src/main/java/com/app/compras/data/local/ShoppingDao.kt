@@ -17,8 +17,12 @@ data class Receipt(@Embedded val purchase: Purchase, @Relation(parentColumn="id"
 @Entity
 data class Budget(@PrimaryKey val period: String, val cents: Long)
 
+private val groupedAmount = Regex("""[1-9]\d{0,2}(,\d{3}){1,2}(\.\d{1,2})?""")
+
+/** Cents for an amount typed or printed in Mexico: 1,234.50 groups thousands, 12,50 uses a decimal comma. */
 fun amount(text: String): Long? = runCatching {
-    val value = text.trim().replace(',', '.')
+    val typed = text.trim()
+    val value = if (groupedAmount.matches(typed)) typed.replace(",", "") else typed.replace(',', '.')
     require(value.matches(Regex("""\d{1,9}(\.\d{1,2})?""")))
     BigDecimal(value).movePointRight(2).longValueExact()
 }.getOrNull()
@@ -41,6 +45,7 @@ data class ListEntry(@PrimaryKey val id: String, val listId: String, val product
 abstract class ShoppingDao {
     @Query("SELECT * FROM ShoppingList ORDER BY rowid DESC") abstract fun shoppingLists(): Flow<List<ShoppingList>>
     @Query("SELECT * FROM ListEntry WHERE listId = :listId ORDER BY rowid") abstract fun listEntries(listId: String): Flow<List<ListEntry>>
+    @Query("SELECT * FROM ListEntry ORDER BY rowid") abstract fun allEntries(): Flow<List<ListEntry>>
     @Insert abstract suspend fun createList(value: ShoppingList)
     @Insert abstract suspend fun addEntries(values: List<ListEntry>)
     @Query("UPDATE ListEntry SET bought = :bought WHERE id = :id") abstract suspend fun markEntry(id: String, bought: Boolean)
@@ -52,6 +57,7 @@ abstract class ShoppingDao {
     abstract fun receipts(): Flow<List<Receipt>>
     @Query("SELECT * FROM Budget") abstract fun budgets(): Flow<List<Budget>>
     @Upsert abstract suspend fun budget(value: Budget)
+    @Upsert abstract suspend fun saveBudgets(values: List<Budget>)
     @Query("DELETE FROM Purchase WHERE id = :id") abstract suspend fun delete(id: String): Int
     @Transaction open suspend fun replace(value: Purchase, lines: List<PurchaseLine>) {
         check(delete(value.id) == 1)
@@ -66,6 +72,11 @@ abstract class ShoppingDao {
         require(lines.isEmpty() || lines.sumOf { subtotal(it.quantity,it.unitCents) } == value.cents)
         insertPurchase(value)
         insertLines(lines)
+    }
+    /** Saves the purchase and marks its list entries, or does neither. */
+    @Transaction open suspend fun saveAndMark(value: Purchase, lines: List<PurchaseLine>, bought: List<String>) {
+        save(value, lines)
+        bought.forEach { markEntry(it, true) }
     }
 }
 

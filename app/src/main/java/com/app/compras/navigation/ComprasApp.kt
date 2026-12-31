@@ -5,23 +5,34 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.app.compras.R
 import com.app.compras.core.designsystem.*
 import com.app.compras.domain.model.*
+import com.app.compras.feature.expenses.*
+import com.app.compras.feature.home.HomeScreen
+import com.app.compras.feature.lists.*
 import com.app.compras.feature.onboarding.TutorialScreen
+import com.app.compras.feature.prices.PriceHistory
+import com.app.compras.feature.purchases.*
+import com.app.compras.feature.scan.ScanTicket
 import com.app.compras.feature.settings.*
+
+private val detailRoutes = setOf("tutorial", "record", "scan", "purchase", "edit", "summary")
+private const val largestLabelScale = 1.3f
 
 private data class Destination(val route: String, val label: Int, val icon: ImageVector)
 private val destinations = listOf(
@@ -33,7 +44,7 @@ private val destinations = listOf(
 )
 
 @Composable
-fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompleteTutorial: () -> Unit,
+fun ComprasApp(purchases: PurchasesViewModel, expenses: ExpensesViewModel, lists: ListsViewModel, state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompleteTutorial: () -> Unit,
     onSaveName: (String) -> Unit, onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit,
     onBudgetAlerts: (Boolean) -> Unit = {}) {
     Surface(Modifier.fillMaxSize()) {
@@ -50,7 +61,7 @@ fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompl
                 if (!state.settings.tutorialCompleted) {
                     Box(Modifier.safeDrawingPadding()) { TutorialScreen(false, status, onCompleteTutorial) }
                 } else {
-                    MainNavigation(state, status, onSaveName, onTypography, onClearStatus, onBudgetAlerts)
+                    MainNavigation(purchases, expenses, lists, state, status, onSaveName, onTypography, onClearStatus, onBudgetAlerts)
                 }
             }
         }
@@ -58,7 +69,7 @@ fun ComprasApp(state: AppState, status: SaveStatus, onRetry: () -> Unit, onCompl
 }
 
 @Composable
-private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName: (String) -> Unit,
+private fun MainNavigation(purchases: PurchasesViewModel, expenses: ExpensesViewModel, lists: ListsViewModel, state: AppState.Ready, status: SaveStatus, onSaveName: (String) -> Unit,
     onTypography: (Float, FontChoice) -> Unit, onClearStatus: () -> Unit, onBudgetAlerts: (Boolean) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
@@ -66,8 +77,8 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
     var draftName by rememberSaveable { mutableStateOf(state.profile.displayName) }
     var lastSavedName by rememberSaveable { mutableStateOf(state.profile.displayName) }
     var pendingRoute by rememberSaveable { mutableStateOf<String?>(null) }
-    var sectionMenu by remember { mutableStateOf(false) }
-    val largeText = LocalDensity.current.fontScale > 1.5f
+    var openList by rememberSaveable { mutableStateOf("") }
+    var purchaseList by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.profile.displayName) {
         if (state.profile.displayName != lastSavedName) {
             draftName = state.profile.displayName
@@ -80,7 +91,7 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
             nav.popBackStack("home", inclusive = false)
             return
         }
-        if (target == "tutorial" || target == "scan" || target == "purchase" || target.startsWith("edit/")) {
+        if (target.substringBefore("/") in detailRoutes) {
             nav.navigate(target) { launchSingleTop = true }
             return
         }
@@ -99,66 +110,59 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
         onDismissRequest = { pendingRoute = null },
         title = { Text(stringResource(R.string.discard_title)) },
         text = { Text(stringResource(R.string.discard_body)) },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { DialogButton(stringResource(R.string.discard), {
             val target = pendingRoute!!; pendingRoute = null; draftName = state.profile.displayName; navigate(target)
-        }) { Text(stringResource(R.string.discard)) } },
-        dismissButton = { TextButton(onClick = { pendingRoute = null }) { Text(stringResource(R.string.keep_editing)) } },
+        }, danger = true) },
+        dismissButton = { DialogButton(stringResource(R.string.keep_editing), { pendingRoute = null }) },
     )
     Scaffold(bottomBar = {
-        if (route in destinations.map { it.route } && largeText) Surface(tonalElevation = 3.dp) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Text(stringResource(destinations.first { it.route == route }.label), style = MaterialTheme.typography.titleMedium)
-                Box {
-                    TextButton(onClick = { sectionMenu = true }) { Text(stringResource(R.string.sections)) }
-                    DropdownMenu(expanded = sectionMenu, onDismissRequest = { sectionMenu = false }) {
-                        destinations.forEach { destination ->
-                            DropdownMenuItem(text = { Text(stringResource(destination.label)) }, onClick = {
-                                sectionMenu = false
-                                if (route != destination.route) requestNavigation(destination.route)
-                            })
-                        }
+        if (route in destinations.map { it.route }) {
+            // Five labels share the width, so they stop growing; each screen repeats its name at full size.
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(largestLabelScale))) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+                    destinations.forEach { destination ->
+                        val selected = route == destination.route
+                        NavigationBarItem(selected = selected,
+                            onClick = { if (!selected) requestNavigation(destination.route) else if (route == "lists") openList = "" },
+                            icon = { Icon(destination.icon, contentDescription = null) },
+                            label = { Text(stringResource(destination.label), maxLines = 1, softWrap = false, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary, selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary, unselectedIconColor = MaterialTheme.colorScheme.onSurface, unselectedTextColor = MaterialTheme.colorScheme.onSurface))
                     }
                 }
-            }
-        } else if (route in destinations.map { it.route }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
-            destinations.forEach { destination ->
-                NavigationBarItem(selected = route == destination.route,
-                    onClick = { if (route != destination.route) requestNavigation(destination.route) },
-                    icon = { Icon(destination.icon, contentDescription = null) },
-                    label = { Text(stringResource(destination.label)) })
             }
         }
     }) { padding ->
         NavHost(
             navController = nav,
             startDestination = "home",
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
         ) {
+            fun finished(id: String) = nav.navigate("summary/$id?saved=true") { popUpTo("home"); launchSingleTop = true }
             composable("home") {
-                Page {
-                    Text(if (state.profile.displayName.isBlank()) stringResource(R.string.home_title) else stringResource(R.string.home_greeting, state.profile.displayName), style = MaterialTheme.typography.headlineMedium)
-                    Button(onClick = { navigate("purchase") }) { Text("Registrar compra") }
-                    OutlinedButton(onClick = { navigate("scan") }) { Text("Escanear ticket") }
-                    OutlinedButton(onClick = { navigate("expenses") }) { Text("Ver historial y presupuesto") }
-                    TextButton(onClick = { navigate("profile") }) { Text(stringResource(R.string.configure_profile)) }
-                }
+                HomeScreen(state.profile.displayName, purchases, expenses, lists, openList = { openList = it; navigate("lists") },
+                    record = { purchaseList = ""; navigate("record") }, openBudget = { navigate("expenses") })
             }
-            composable("prices") { PriceHistory() }
-            composable("lists") { ShoppingLists() }
-            composable("expenses") { Expenses(state.settings.budgetAlerts, onBudgetAlerts, status, edit = { navigate("edit/$it") }) { navigate("purchase") } }
+            composable("prices") { PriceHistory(purchases) }
+            composable("lists") { ShoppingLists(lists, purchases, openList, { openList = it }) { purchaseList = it; navigate("record") } }
+            composable("expenses") { Expenses(purchases, expenses, state.settings.budgetAlerts, onBudgetAlerts, status, open = { navigate("summary/$it") }) { purchaseList = ""; navigate("record") } }
+            composable("record") { RecordPurchase({ nav.popBackStack() }, { navigate("scan") }, { navigate("purchase") }) }
+            composable("scan") { ScanTicket(purchases, lists, purchaseList, { nav.popBackStack() }, ::finished) }
+            composable("purchase") { PurchaseForm(purchases, lists, listId = purchaseList, back = { nav.popBackStack() }, done = ::finished) }
             composable("edit/{id}") { entry ->
-                val dao = LocalShopping.current
-                val receipts by remember(dao) { dao.receipts() }.collectAsState(emptyList())
+                val receipts by purchases.receipts.collectAsStateWithLifecycle()
                 receipts.find { it.purchase.id == entry.arguments?.getString("id") }?.let { receipt ->
-                    PurchaseForm(receipt, home = { navigate("home") }, back = { nav.popBackStack() }) { nav.popBackStack() }
+                    PurchaseForm(purchases, lists, receipt, back = { nav.popBackStack() }) { nav.popBackStack() }
                 }
             }
-            composable("scan") { ScanTicket(home = { navigate("home") }, back = { nav.popBackStack() }) {
-                nav.navigate("expenses") { popUpTo("scan") { inclusive = true }; launchSingleTop = true }
-            } }
-            composable("purchase") { PurchaseForm(home = { navigate("home") }, back = { nav.popBackStack() }) { nav.navigate("expenses") { popUpTo("purchase") { inclusive = true }; launchSingleTop = true } } }
+            composable("summary/{id}?saved={saved}") { entry ->
+                val id = entry.arguments?.getString("id").orEmpty()
+                PurchaseSummary(id, entry.arguments?.getString("saved") == "true", purchases, expenses,
+                    edit = { navigate("edit/$id") }, openBudget = { navigate("expenses") }) { nav.popBackStack() }
+            }
             composable("profile") {
                 ProfileScreen(state.settings, draftName, status, { draftName = it; onClearStatus() },
                     { onSaveName(draftName) }, onTypography, { requestNavigation("tutorial") })
@@ -167,19 +171,3 @@ private fun MainNavigation(state: AppState.Ready, status: SaveStatus, onSaveName
         }
     }
 }
-
-@Composable
-private fun ComingScreen(title: Int, body: Int, onHome: () -> Unit) {
-    Page {
-        Text(stringResource(R.string.coming_badge), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        PageTitle(stringResource(title), stringResource(body))
-        OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back_home)) }
-    }
-}
-
-
-
-
-
-
-

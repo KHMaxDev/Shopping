@@ -24,9 +24,7 @@ fun ProfileScreen(settings: UserSettings, name: String, status: SaveStatus, onNa
             enabled = !saving, singleLine = true, isError = name.trim().length > 80,
             label = { Text(stringResource(R.string.name_label)) },
             supportingText = { Text(stringResource(if (name.trim().length > 80) R.string.name_error else R.string.name_hint)) })
-        Button(onClick = onSave, enabled = !saving && name.trim().length <= 80, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (saving) R.string.saving else R.string.save_profile))
-        }
+        PrimaryButton(stringResource(if (saving) R.string.saving else R.string.save_profile), onSave, enabled = !saving && name.trim().length <= 80)
         if (status == SaveStatus.SAVED || status == SaveStatus.ERROR) {
             Text(stringResource(if (status == SaveStatus.SAVED) R.string.saved else R.string.save_error),
                 color = if (status == SaveStatus.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
@@ -46,7 +44,7 @@ fun ProfileScreen(settings: UserSettings, name: String, status: SaveStatus, onNa
             }
         }
         InfoCard(stringResource(R.string.preview_title), stringResource(R.string.preview_body))
-        OutlinedButton(onClick = onTutorial, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.repeat_tutorial)) }
+        SecondaryButton(stringResource(R.string.repeat_tutorial), onTutorial)
         InfoCard(stringResource(R.string.privacy_title), stringResource(R.string.privacy_body))
     }
 }

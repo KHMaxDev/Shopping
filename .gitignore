@@ -13,5 +13,6 @@ build/
 **/build/
 .idea/
 
-# Capturas y adjuntos locales
+# Adjuntos locales con fotos
 .codex-attachments/
+keystore.properties

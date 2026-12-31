@@ -1,5 +1,21 @@
 # Flujos y prototipos
 
+## Recorrido principal (implementado el 2026-12-30)
+
+```mermaid
+flowchart LR
+  A[Inicio: lista pendiente y presupuesto] --> B[Lista: marcar lo comprado]
+  B --> C[Ya compré, anotar precios]
+  A --> C
+  C --> D[Escanear ticket y corregir]
+  C --> E[Escribir precios sobre la lista]
+  D --> F[Guardar compra]
+  E --> F
+  F --> G[Resumen: desglose, precio menor conocido y presupuesto]
+```
+
+El resumen también se abre al tocar una compra en Gastos; desde ahí se corrige o elimina. El detalle está en `18-DISENO-LISTA-Y-COMPRA.md`. Lo que sigue son los flujos de la fase 0.
+
 ```mermaid
 flowchart TD
   A[Primera apertura] --> B[Tutorial: continuar u omitir]

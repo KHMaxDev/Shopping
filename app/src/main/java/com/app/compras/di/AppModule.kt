@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.app.compras.data.local.ComprasDatabase
 import com.app.compras.data.local.ProfileDao
+import com.app.compras.data.local.ShoppingDao
 import com.app.compras.data.repository.*
 import com.app.compras.domain.repository.*
 import dagger.Module
@@ -26,6 +27,11 @@ object AppModule {
         Room.databaseBuilder(context, ComprasDatabase::class.java, "compras.db").build()
 
     @Provides fun profileDao(database: ComprasDatabase): ProfileDao = database.profileDao()
+
+    @Provides fun shoppingDao(database: ComprasDatabase): ShoppingDao = database.shoppingDao()
+
+    @Provides @Singleton
+    fun shoppingRepository(repository: LocalShoppingRepository): ShoppingRepository = repository
 
     @Provides @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> = context.settingsDataStore

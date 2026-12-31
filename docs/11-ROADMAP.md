@@ -1,6 +1,8 @@
 # Estado del proyecto
 
-Fase activa: **3 — Digitalización**, iniciada el 2026-11-28. La fase 1 dejó la siguiente base. Base implementada, APK generado, 9 pruebas aprobadas y Lint sin errores; validación física pendiente. Ver [implementación y validación](15-FASE-01.md). El avance de fase no cierra automáticamente los pendientes de corpus y cobertura externa de fase 0.
+Actualización 2026-12-30: fases 3 a 5 implementadas en local; siguiente paso, reunir tickets reales y validar en teléfono. Seguimiento técnico en [la auditoría](17-AUDITORIA.md).
+
+Fase 3 iniciada el 2026-11-28. La fase 1 dejó la siguiente base. Base implementada, APK generado, 9 pruebas aprobadas y Lint sin errores; validación física pendiente. Ver [implementación y validación](15-FASE-01.md). El avance de fase no cierra automáticamente los pendientes de corpus y cobertura externa de fase 0.
 
 ### Checklist de fase 1
 
@@ -44,15 +46,3 @@ Actualización: 2026-11-27. Estado global: **en curso**, no cerrada.
 6. Validación: rendimiento, accesibilidad, usuarios y entrega.
 
 Las 16 semanas del PDF son orientativas, no un compromiso de fechas. La fase 0 no incluye un APK ni la configuración inicial de Gradle.
-
-
-
-
-
-
-
-
-
-
-
-
