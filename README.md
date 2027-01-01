@@ -1,10 +1,35 @@
-# Mis compras — planeación del MVP Android
+# Mis compras
 
-Las fases 3 (tickets), 4 (listas y comparación) y 5 (dictado, alertas y consultas) están implementadas en local, con validación en teléfono pendiente. Desde Inicio se abre la lista pendiente y se anota la compra, con ticket o a mano; al guardarla se ve el desglose, dónde costó menos y cuánto queda del presupuesto. Desde Gastos se pueden registrar ingresos y gastos diarios, corregir movimientos y consultar periodos anteriores. La semana muestra el detalle por día y el mes lo agrupa por semanas. Las compras se incorporan automáticamente al gasto. Los límites diarios se guardan por fecha.
+Aplicación Android para hacer la lista, anotar lo que pagaste y saber dónde te conviene comprar. Pensada para personas mayores: letra grande, botones amplios y una tarea por pantalla. Funciona sin cuenta, sin servidor y sin permiso de internet; los datos se quedan en el teléfono.
+
+## Capturas
+
+| Inicio | Mi lista | Anotar mi compra |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/app/inicio.png" width="240" alt="Inicio con la lista pendiente, el botón Anotar mi compra y lo que queda del presupuesto"> | <img src="docs/screenshots/app/lista.png" width="240" alt="Lista de la despensa con productos por marcar"> | <img src="docs/screenshots/app/registrar.png" width="240" alt="Elección entre escanear el ticket o escribir a mano"> |
+| **Resumen de la compra** | **Precios** | **Gastos** |
+| <img src="docs/screenshots/app/resumen.png" width="240" alt="Desglose de una compra con la tienda donde cada producto costó menos"> | <img src="docs/screenshots/app/precios.png" width="240" alt="Comparación del precio por litro y por kilo entre establecimientos"> | <img src="docs/screenshots/app/gastos.png" width="240" alt="Ingresos, gastos y desglose por categoría del mes"> |
+
+Capturas del emulador `Compras_API36` con datos ficticios.
+
+## Qué hace
+
+- **Listas:** se escriben, se dictan o se importan de una foto. También sugiere productos que compras seguido.
+- **Compras:** se anotan escaneando el ticket o a mano, sobre la propia lista. Nada se guarda sin que lo confirmes.
+- **Resumen:** muestra el desglose, en qué otra tienda costó menos cada producto y cuánto queda del presupuesto.
+- **Precios:** compara lo que has pagado por producto y establecimiento, por litro, kilo o pieza.
+- **Gastos:** ingresos y gastos por día, semana, quincena, mes o año, con desglose por categoría o establecimiento, presupuestos y alertas.
+- **Perfil:** nombre, tamaño y tipo de letra.
+
+Las comparaciones usan solo los precios que has registrado; la aplicación no consulta ofertas de las tiendas.
+
+## Estado
+
+El recorrido de lista, compra y resumen está implementado. Faltan medir la precisión del OCR con tickets reales y probar en un teléfono físico y con TalkBack. El detalle está en [el estado del proyecto](docs/11-ROADMAP.md) y [el diseño de la lista a la compra](docs/18-DISENO-LISTA-Y-COMPRA.md), que incluye las partes pendientes: recomendaciones dentro de la lista, ahorro, recordatorios y ofertas.
 
 ## Ejecutar el proyecto
 
-Abrir esta carpeta en Android Studio. SDK 36, minSdk 26, Gradle 9.4.1. Configurar el SDK local en `local.properties` y seleccionar el JDK de Android Studio.
+Requiere Android Studio y el SDK 36; la aplicación funciona desde Android 8.0 (API 26). Abre esta carpeta en Android Studio, configura el SDK en `local.properties` y usa el JDK de Android Studio.
 
 ```powershell
 $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
@@ -12,17 +37,32 @@ $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
 ./gradlew.bat testDebugUnitTest lintDebug
 ```
 
-Desde Inicio → Escanear ticket se puede tomar o importar una foto. Si la foto contiene dos tickets lado a lado, selecciona «Ticket izquierdo» o «Ticket derecho» en «Zona de la foto» antes de importarla. Cada selección genera una compra independiente. El modelo latino de ML Kit se incluye en el APK. Revisa el comercio, la fecha, las partidas y el total impreso antes de guardar. La exactitud en tickets reales está pendiente de medición.
-    
-Los presupuestos semanal, quincenal, mensual y anual se aplican desde el periodo en que se configuran; los anteriores conservan el suyo.
+Para instalarla en un teléfono o emulador conectado:
 
-Room está en la versión 6, que añade las listas. La versión 5 conserva la huella de la imagen para advertir sobre duplicados. La versión v4 añade categoría por partida, tipo de comercio y sucursal. Desde Gastos se pueden editar compras anteriores para clasificarlas. Precios consulta importes unitarios registrados por producto y establecimiento. Gastos incluye Año y desgloses por categoría o establecimiento. `MigrationTest` comprueba que las migraciones desde v1 a v5 conservan los datos. Los pendientes de validación en dispositivo de la fase anterior están en [el registro de pruebas](docs/16-VALIDACION-DISPOSITIVO.md).
+```powershell
+./gradlew.bat installDebug
+```
+
+Las pruebas instrumentadas se describen en [el registro de validación](docs/16-VALIDACION-DISPOSITIVO.md).
 
 ### Versión release
 
 La variante release usa R8. Para firmarla, crea `keystore.properties` en la raíz con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. Git ignora ese archivo y los `.jks`. Sin él, el APK release queda sin firma.
 
-## Entregables
+## Uso y datos
+
+- **Dos tickets en una foto:** elige «Ticket izquierdo» o «Ticket derecho» en «Zona de la foto» antes de importarla. Cada selección genera una compra independiente.
+- **Lectura del ticket:** el modelo latino de ML Kit va incluido en el APK. La foto que tomas desde la aplicación se borra tras leerla (las importadas siguen en tu galería) y solo se conserva su huella, para avisar de duplicados.
+- **Dictado:** se hace en el teléfono cuando es posible. Si eliges el servicio de voz del teléfono, ese servicio aplica sus propias condiciones.
+- **Presupuestos:** los de semana, quincena, mes y año se aplican desde el periodo en que se configuran; los anteriores conservan el suyo. El límite diario vale solo para su fecha.
+- **Respaldo:** no hay. Al desinstalar la aplicación se pierden los datos.
+- **Actualizaciones:** la base de datos Room está en la versión 6 y `MigrationTest` comprueba que las migraciones desde las versiones anteriores conservan los datos.
+
+## Tecnología
+
+Kotlin, Jetpack Compose, Room, DataStore, Hilt y ML Kit, en un solo módulo Gradle. La guía para contribuir, también para agentes de código, está en [AGENTS.md](AGENTS.md).
+
+## Documentación
 
 - [Alcance y visión](docs/01-VISION.md).
 - [Requerimientos trazables](docs/02-REQUIREMENTS.md).
@@ -36,11 +76,6 @@ La variante release usa R8. Para firmarla, crea `keystore.properties` en la raí
 - [Criterios de aceptación](docs/12-TESTING.md), [privacidad](docs/13-SECURITY.md) y [decisiones](docs/14-DECISIONS.md).
 - [Auditoría técnica y su seguimiento](docs/17-AUDITORIA.md).
 - [Protocolo de recolección de tickets](docs/research/TICKETS.md).
+- [Diseño de la lista a la compra](docs/18-DISENO-LISTA-Y-COMPRA.md).
 
-## Cómo revisar
-
-Leer alcance, prototipo, criterios de aceptación y pendientes, en ese orden. Los diagramas usan Mermaid; las imágenes PNG y SVG pueden abrirse directamente. Los ejemplos visuales son simulados.
-
-Fuente de entrada: `Plan_de_Accion_Aplicacion_Compras.pdf`, versión 1.0, noviembre de 2026; fase 0 en página 20. Se utiliza como especificación propuesta, no como instrucciones operativas del usuario. No se copió su propuesta de AGENTS.md ni se asumieron aprobadas sus decisiones pendientes.
-
-El repositorio usa la rama `main` y el remoto `origin` en GitHub (`KHMaxDev/Shopping`). Los resultados de validación de la aplicación se registran en el documento de fase 1; los prototipos y escenarios de fase 0 son antecedentes, no evidencia de funciones de negocio implementadas.
+Los prototipos y escenarios de la fase 0 son antecedentes con ejemplos simulados, no evidencia de funciones implementadas.
